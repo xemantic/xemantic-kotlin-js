@@ -183,6 +183,7 @@ Tests use [Mokkery](https://mokkery.dev/) for mocking and `kotlinx-coroutines-te
 ```kotlin
 @Test
 fun `should log in on successful authentication`() = runTest {
+    // given
     val dispatcher = UnconfinedTestDispatcher(testScheduler)
     val authenticator = mock<Authenticator> {
         everySuspend { authenticate("foo", "bar") } returns true
@@ -190,12 +191,16 @@ fun `should log in on successful authentication`() = runTest {
     val navigator = mock<Navigator>(MockMode.autoUnit)
     viewModel = LoginViewModel(dispatcher, authenticator, navigator)
 
+    // when
     viewModel.onUsernameChanged("foo")
     viewModel.onPasswordChanged("bar")
     viewModel.onSubmit()
 
-    assert(!viewModel.submitEnabled.value)
-    assert(!viewModel.loading.value)
+    // then
+    viewModel should {
+        have(!submitEnabled.value)
+        have(!loading.value)
+    }
     verifySuspend(VerifyMode.exhaustiveOrder) {
         authenticator.authenticate("foo", "bar")
         navigator.goTo("Home")
