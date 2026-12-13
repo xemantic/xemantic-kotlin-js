@@ -18,7 +18,8 @@ package com.xemantic.kotlin.js.browser
 
 import com.xemantic.kotlin.js.event.listen
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import org.w3c.dom.PageTransitionEvent
@@ -26,7 +27,8 @@ import org.w3c.dom.Window
 
 /**
  * The scope of a page: what an application launches its coroutines in, and collects its flows in,
- * for as long as the page lives. It is a [MainScope], cancelled when the page is gone for good.
+ * for as long as the page lives. It is like a [MainScope][kotlinx.coroutines.MainScope],
+ * cancelled when the page is gone for good, except that its dispatcher is immediate.
  *
  * Example:
  * ```kotlin
@@ -38,6 +40,15 @@ import org.w3c.dom.Window
  * }
  * ```
  *
+ * A coroutine launched in this scope from outside any coroutine runs up to its first suspension
+ * before `launch` returns, so a flow collected in it, like
+ * [events][com.xemantic.kotlin.js.event.events], is listened to already in the next statement.
+ * A coroutine launched from inside another coroutine of this scope starts only
+ * when the launching one suspends.
+ *
+ * A coroutine which never suspends for real, like a loop calling only `yield()`,
+ * does not let the browser render or handle input: suspend with `delay` there.
+ *
  * A page the browser keeps in the back/forward cache is not gone: it comes back as it was left,
  * and has to go on collecting, so its scope stays active.
  *
@@ -47,7 +58,7 @@ import org.w3c.dom.Window
 public fun pageScope(
     window: Window = kotlinx.browser.window
 ): CoroutineScope {
-    val scope = MainScope()
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val listening = window.listen<PageTransitionEvent>("pagehide") { event ->
         if (!event.persisted) scope.cancel()
     }

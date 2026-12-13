@@ -154,6 +154,11 @@ window.pointerMoves
     .collect { render(it.clientX, it.clientY) }
 ```
 
+The target is listened to once the collector has started. In a `pageScope()` that is by the time
+`launchIn` or `launch` returns, if called from outside any coroutine. In a scope of a dispatcher
+which is not immediate, like `MainScope()`, or when launched from inside a coroutine, the collector
+starts later, and an event dispatched right after launching, like with `focus()` or `click()`, is lost.
+
 No event is lost when the collector is slow, as the events are buffered without a limit.
 A collector receives an event after its dispatch is over, which is too late for `preventDefault()`
 or `stopPropagation()` — use `listen` for these.

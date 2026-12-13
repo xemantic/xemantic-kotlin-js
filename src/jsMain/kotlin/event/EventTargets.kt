@@ -92,6 +92,14 @@ public fun <E : Event> EventTarget.listen(
  * val event = image.events<Event>("load").first()
  * ```
  *
+ * The target is listened to once the collector has started, not once it is launched, and an event
+ * dispatched in between is lost. A collector launched from outside any coroutine in
+ * a [pageScope][com.xemantic.kotlin.js.browser.pageScope], or in any scope
+ * of an immediate or unconfined dispatcher, has started when `launch` or `launchIn` returns.
+ * In a scope of another dispatcher, like `MainScope()`, or when launched from inside a coroutine,
+ * it starts later, and an event dispatched from the code right after, like with `focus()` or `click()`,
+ * is lost.
+ *
  * No event is lost when the collector is slow: the events are buffered without a limit.
  * Where only the latest event matters, conflate them:
  * ```kotlin

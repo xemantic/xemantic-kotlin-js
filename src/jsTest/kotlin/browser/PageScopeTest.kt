@@ -15,13 +15,19 @@
  */
 package com.xemantic.kotlin.js.browser
 
+import com.xemantic.kotlin.js.event.events
 import com.xemantic.kotlin.test.assert
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import org.w3c.dom.PageTransitionEvent
 import org.w3c.dom.PageTransitionEventInit
 import org.w3c.dom.Window
+import org.w3c.dom.events.Event
 import kotlin.test.Test
 
 class PageScopeTest {
@@ -33,6 +39,38 @@ class PageScopeTest {
 
         // then
         assert(scope.isActive)
+        scope.cancel()
+    }
+
+    @Test
+    fun `should start a coroutine before launch returns`() {
+        // given
+        val scope = pageScope()
+        var started = false
+
+        // when
+        scope.launch { started = true }
+
+        // then
+        assert(started)
+        scope.cancel()
+    }
+
+    @Test
+    fun `should not lose an event dispatched right after its collector is launched`() {
+        // given
+        val scope = pageScope()
+        val target = document.createElement("div")
+        val received = mutableListOf<String>()
+
+        // when
+        target.events<Event>("ping")
+            .onEach { received += it.type }
+            .launchIn(scope)
+        target.dispatchEvent(Event("ping"))
+
+        // then
+        assert(received == listOf("ping"))
         scope.cancel()
     }
 
