@@ -360,12 +360,8 @@ class SvgElementsTest {
         // then
         svg.toSemanticEvents().renderHtml() sameAs /* language=html */ """
             <svg class="main-image" viewBox="0 0 800 600" width="800" height="600">
-              <title>
-                Landscape Scene
-              </title>
-              <desc>
-                An SVG landscape with mountains, trees, and sky
-              </desc>
+              <title>Landscape Scene</title>
+              <desc>An SVG landscape with mountains, trees, and sky</desc>
               <metadata>
                 Created with xemantic-kotlin-js
               </metadata>
@@ -446,13 +442,9 @@ class SvgElementsTest {
                 <image href="cloud.png" x="100" y="50" width="120" height="60"/>
                 <use href="#tree" x="150" y="300" width="40" height="80"/>
                 <a href="https://xemantic.com" target="_blank">
-                  <text x="400" y="560" text-anchor="middle" font-family="sans-serif" font-size="16">
-                    <tspan font-weight="bold">Landscape </tspan><tspan fill="#666">Illustration</tspan>
-                  </text>
+                  <text x="400" y="560" text-anchor="middle" font-family="sans-serif" font-size="16"><tspan font-weight="bold">Landscape </tspan><tspan fill="#666">Illustration</tspan></text>
                 </a>
-                <text class="path-label">
-                  <textPath href="#curvePath">Text along a curved path</textPath>
-                </text>
+                <text class="path-label"><textPath href="#curvePath">Text along a curved path</textPath></text>
                 <foreignObject x="620" y="460" width="160" height="80"/>
                 <switch>
                   <g requiredFeatures="http://www.w3.org/TR/SVG11/feature#Shape">

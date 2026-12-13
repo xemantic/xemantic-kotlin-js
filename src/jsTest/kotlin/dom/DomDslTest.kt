@@ -119,7 +119,7 @@ class DomDslTest {
                 <i aria-hidden="true">mail</i><input class="large border" name="username" type="text" aria-label="Username"/><label>Username</label>
               </div>
               <div class="field label border round prefix">
-                <i aria-hidden="true">key</i><input class="large border" name="password" type="password" aria-label="Password"/><label>Password</label>
+                <i aria-hidden="true">key</i><input class="large border" name="password" type="password" aria-label="Password" data-markanywhere-redacted="empty"/><label>Password</label>
               </div>
               <nav class="no-space">
                 <button class="large" type="submit" aria-label="Submit">Submit</button>

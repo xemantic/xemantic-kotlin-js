@@ -44,9 +44,7 @@ class HtmlElementsTest {
         html.toSemanticEvents().renderHtml() sameAsHtml """
             <html lang="en">
               <head>
-                <title>
-                  Page Title
-                </title>
+                <title>Page Title</title>
               </head>
               <body>
                 <div>
@@ -809,7 +807,7 @@ class HtmlElementsTest {
                   <legend>
                     Login
                   </legend>
-                  <label for="username">Username:</label><input id="username" name="username" type="text"/><br/><label for="password">Password:</label><input id="password" name="password" type="password"/>
+                  <label for="username">Username:</label><input id="username" name="username" type="text" value="admin"/><br/><label for="password">Password:</label><input id="password" name="password" type="password" data-markanywhere-redacted="empty"/>
                 </fieldset>
                 <button class="submit-btn" type="submit">Login</button>
               </form>
@@ -856,7 +854,7 @@ class HtmlElementsTest {
         body.toSemanticEvents().renderHtml() sameAsHtml """
             <body>
               <form>
-                <textarea class="description" name="description" placeholder="Enter description" rows="4" cols="50"></textarea><br/><select class="country-select" name="country"><optgroup label="Europe"><option value="de">Germany</option><option value="fr">France</option></optgroup><optgroup label="Asia"><option value="jp">Japan</option><option value="kr">Korea</option></optgroup></select><br/><input id="browser-input" list="browsers"/><datalist id="browsers"><option value="Chrome"></option><option value="Firefox"></option></datalist>
+                <textarea class="description" name="description" placeholder="Enter description" rows="4" cols="50"></textarea><br/><select class="country-select" name="country"><optgroup label="Europe"><option value="de" selected="">Germany</option><option value="fr">France</option></optgroup><optgroup label="Asia"><option value="jp">Japan</option><option value="kr">Korea</option></optgroup></select><br/><input id="browser-input" list="browsers"/><datalist id="browsers"><option value="Chrome"></option><option value="Firefox"></option></datalist>
               </form>
             </body>
         """.trimIndent()
