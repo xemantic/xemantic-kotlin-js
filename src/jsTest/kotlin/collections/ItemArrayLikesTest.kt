@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-package com.xemantic.kotlin.js.dom
+package com.xemantic.kotlin.js.collections
 
 import com.xemantic.kotlin.js.dom.element.set
 import com.xemantic.kotlin.js.dom.html.div
 import com.xemantic.kotlin.js.dom.html.li
 import com.xemantic.kotlin.js.dom.html.ul
+import com.xemantic.kotlin.js.dom.nodes
 import com.xemantic.kotlin.test.assert
 import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.should

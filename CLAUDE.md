@@ -17,6 +17,8 @@ Both developers and AI agents are expected to add entries as they encounter surp
 
 - `runTest { }` is required only when the test body actually calls a `suspend` function — otherwise use a plain `@Test fun`. In this project, `Flow<SemanticEvent>.render()` (from `com.xemantic.markanywhere.render`) and `should { }` from `com.xemantic.kotlin.test.coroutines` are suspend; `should { }` from `com.xemantic.kotlin.test` (non-coroutines) is not.
 
+- A flow from `EventTarget.events()` listens only once collected, and a collector launched on the `runTest` dispatcher has not started when the test dispatches its events — launch it with `Dispatchers.Unconfined` (see `collecting` in `EventTargetsTest`).
+
 ### DOM DSL semantics
 
 - `invoke` REPLACES (clears the node, then builds); `plus` APPENDS (just builds). This applies symmetrically to both the `Node.invoke` / `Node.plus` extensions and to `NodeBuilder.invoke` / `NodeBuilder.plus`. Use `+ { }` to mutate properties (e.g. `element + { hidden = false }`) — calling `element { hidden = false }` would also clear all children.
