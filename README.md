@@ -104,9 +104,9 @@ set.size            // 3
 set.isEmpty()       // false
 ```
 
-### DOM: `ItemArrayLike.forEach`
+#### [`ItemArrayLike.forEach`](src/jsMain/kotlin/collections/ItemArrayLikes.kt)
 
-The [`forEach`](src/jsMain/kotlin/dom/ItemArrayLikes.kt) extension on `ItemArrayLike<T>` enables
+The `forEach` extension on `ItemArrayLike<T>` enables
 iteration over DOM collections like `NamedNodeMap` and `NodeList`:
 
 ```kotlin
@@ -117,6 +117,51 @@ element.childNodes.forEach { node ->
     println(node.nodeName)
 }
 ```
+
+### Events
+
+[`listen`](src/jsMain/kotlin/event/EventTargets.kt) adds a typed listener to any `EventTarget`,
+and returns an `AutoCloseable` removing it:
+
+```kotlin
+val listening = form.listen<Event>("submit") { event ->
+    event.preventDefault()
+}
+listening.close() // when no longer interested
+```
+
+[`events`](src/jsMain/kotlin/event/EventTargets.kt) gives the same events as a cold `Flow`,
+listening only while collected:
+
+```kotlin
+button.events<MouseEvent>("click")
+    .onEach { viewModel.submit() }
+    .launchIn(scope)
+```
+
+The most common event types have typed shortcuts: `clicks`, `doubleClicks`, `inputs`, `changes`,
+`keyDowns`, `keyUps`, `pointerDowns`, `pointerMoves`, `pointerUps`, `focuses`, `blurs`, `scrolls`,
+and `resizes`:
+
+```kotlin
+input.inputs
+    .map { input.value }
+    .debounce(300.milliseconds)
+    .collect { viewModel.search(it) }
+
+window.pointerMoves
+    .conflate() // only the latest position matters
+    .collect { render(it.clientX, it.clientY) }
+```
+
+The target is listened to once the collector has started. In a `pageScope()` that is by the time
+`launchIn` or `launch` returns, if called from outside any coroutine. In a scope of a dispatcher
+which is not immediate, like `MainScope()`, or when launched from inside a coroutine, the collector
+starts later, and an event dispatched right after launching, like with `focus()` or `click()`, is lost.
+
+No event is lost when the collector is slow, as the events are buffered without a limit.
+A collector receives an event after its dispatch is over, which is too late for `preventDefault()`
+or `stopPropagation()` — use `listen` for these.
 
 ## MVVM Example
 

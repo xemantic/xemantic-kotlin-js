@@ -14,28 +14,15 @@
  * limitations under the License.
  */
 
-package com.xemantic.kotlin.js.dom
+package com.xemantic.kotlin.js.collections
 
-import org.w3c.dom.Storage
+import org.w3c.dom.ItemArrayLike
 
-/**
- * Sets multiple items in the [Storage] at once.
- *
- * Example:
- * ```kotlin
- * localStorage.setItems(
- *     "theme" to "dark",
- *     "lang" to "en"
- * )
- * ```
- *
- * @param items the key-value pairs to store.
- * @see Storage.setItem
- */
-public fun Storage.setItems(
-    vararg items: Pair<String, String>
+public inline fun <T> ItemArrayLike<T>.forEach(
+    crossinline action: (T) -> Unit
 ) {
-    items.forEach { (key, value) ->
-        setItem(key, value)
+    for (i in 0 until length) {
+        val item = item(i)!!
+        action(item)
     }
 }
