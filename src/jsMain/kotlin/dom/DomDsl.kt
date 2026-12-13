@@ -158,7 +158,7 @@ public class DataBuilder(
         if (value != null) {
             element.dataset[name] = value
         } else {
-            @Suppress("UnusedVariable")
+            @Suppress("UnusedVariable", "unused")
             val dataset = element.dataset
             js("delete dataset[name]")
         }

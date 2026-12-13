@@ -18,15 +18,15 @@
 
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jreleaser.model.Active
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.plugin.power.assert)
-    alias(libs.plugins.kotlinx.binary.compatibility.validator)
     alias(libs.plugins.dokka)
-    alias(libs.plugins.versions)
     alias(libs.plugins.version.catalog.update)
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.jreleaser)
@@ -50,11 +50,15 @@ fun MavenPomDeveloperSpec.projectDevs() {
     }
 }
 
+val javaTarget = libs.versions.javaTarget.get()
 val kotlinTarget = KotlinVersion.fromVersion(libs.versions.kotlinTarget.get())
 
 kotlin {
 
     explicitApi()
+
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 
     compilerOptions {
         apiVersion = kotlinTarget
@@ -69,7 +73,16 @@ kotlin {
         )
     }
 
-    jvm() // needed only to verify non-JS tests
+    jvm { // needed only to verify non-JS tests
+        // set up according to https://jakewharton.com/gradle-toolchains-are-rarely-a-good-idea/
+        compilerOptions {
+            apiVersion = kotlinTarget
+            languageVersion = kotlinTarget
+            jvmTarget = JvmTarget.fromTarget(javaTarget)
+            freeCompilerArgs.add("-Xjdk-release=$javaTarget")
+            progressiveMode = true
+        }
+    }
 
     js {
         browser()
@@ -141,16 +154,17 @@ versionCatalogUpdate {
     // preserve the manual, logically-grouped ordering of libs.versions.toml
     sortByKey = false
     keep {
-        // kotlinTarget is a plain version constant with no version.ref
-        versions = setOf("kotlinTarget", "asm")
+        // kotlinTarget / javaTarget are plain version constants with no version.ref
+        versions = setOf("kotlinTarget", "javaTarget", "asm")
         keepUnusedVersions = false
     }
 }
 
 mavenPublishing {
 
-    publishToMavenCentral(automaticRelease = true)
     signAllPublications()
+
+    publishToMavenCentral(automaticRelease = true)
 
     pom {
 
