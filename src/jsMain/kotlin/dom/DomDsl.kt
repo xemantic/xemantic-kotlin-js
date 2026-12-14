@@ -62,18 +62,17 @@ public class NodeBuilder<T : Node>(
         block()
     }
 
-    @Suppress("NOTHING_TO_INLINE")
-    public inline operator fun String.invoke(
+    public operator fun String.invoke(
         klass: String? = null,
         id: String? = null,
-        crossinline block: NodeBuilder<Element>.() -> Unit = {}
+        block: NodeBuilder<Element>.() -> Unit = {}
     ): Element = element(name = this, klass, id, block)
 
-    public inline fun <E : Element> element(
+    public fun <E : Element> element(
         name: String,
         klass: String? = null,
         id: String? = null,
-        crossinline block: NodeBuilder<E>.() -> Unit = {}
+        block: NodeBuilder<E>.() -> Unit = {}
     ): E {
         val element = node.ownerDocument!!.createElement(name).unsafeCast<E>()
         if (klass != null) {
@@ -87,12 +86,12 @@ public class NodeBuilder<T : Node>(
         return element
     }
 
-    public inline fun <T : Element> elementNs(
+    public fun <T : Element> elementNs(
         namespace: String,
         name: String,
         klass: String? = null,
         id: String? = null,
-        crossinline block: NodeBuilder<T>.() -> Unit = {}
+        block: NodeBuilder<T>.() -> Unit = {}
     ): T {
 
         val element = node.ownerDocument!!.createElementNS(
@@ -116,8 +115,7 @@ public class NodeBuilder<T : Node>(
         node.appendChild(this)
     }
 
-    @Suppress("NOTHING_TO_INLINE")
-    public inline operator fun String.unaryPlus() {
+    public operator fun String.unaryPlus() {
         val lastChild = node.lastChild
         if (lastChild != null && lastChild is Text) {
             lastChild.appendData(this)

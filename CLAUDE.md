@@ -72,6 +72,7 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   the version-catalog-update plugin is not configuration-cache compatible yet; the task still updates `libs.versions.toml` correctly, so ignore the warning.
 - ABI validation uses the Kotlin Gradle plugin's built-in `abiValidation()`, not the standalone binary-compatibility-validator plugin, so `apiDump` / `apiCheck` do not exist —
   after an intended public API change run `./gradlew updateKotlinAbi`, which rewrites both `api/*.api` (JVM) and `api/*.klib.api` (all non-JVM targets); `check` runs `checkKotlinAbi`.
+  Run `updateKotlinAbi` in its own Gradle invocation — combined with `check` / `checkKotlinAbi` it fails with an "implicit dependency" validation error.
 
 - The Gradle configuration cache is enabled (`gradle.properties`), so a task action (`doLast { … }`) must not call a function declared in the build script — the script object is not serializable.
   Inline the logic or move the helper into `buildSrc` / an included build, and register tasks with `tasks.register(...)` rather than the `by tasks.registering` delegate.
@@ -91,6 +92,11 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
 ### DOM DSL semantics
 
 - `invoke` REPLACES (clears the node, then builds); `plus` APPENDS (just builds). This applies symmetrically to both the `Node.invoke` / `Node.plus` extensions and to `NodeBuilder.invoke` / `NodeBuilder.plus`. Use `+ { }` to mutate properties (e.g. `element + { hidden = false }`) — calling `element { hidden = false }` would also clear all children.
+
+- The element builders (`element`, `elementNs`, the HTML/SVG tag functions, `String.unaryPlus`) are deliberately NOT `inline`:
+  inlining copied the whole creation logic to every call site,
+  making the minified JS of a consumer about 3x larger (and its gzip about 3x worse, since each copy gets unique local names).
+  Keep `inline` only for a helper whose body is a single trivial expression.
 
 ## Anti-patterns to avoid
 
