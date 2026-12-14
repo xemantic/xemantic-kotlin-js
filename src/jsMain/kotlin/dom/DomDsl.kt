@@ -74,7 +74,7 @@ public class NodeBuilder<T : Node>(
         id: String? = null,
         block: NodeBuilder<E>.() -> Unit = {}
     ): E {
-        val element = node.ownerDocument!!.createElement(name).unsafeCast<E>()
+        val element = node.ownerOrSelfDocument.createElement(name).unsafeCast<E>()
         if (klass != null) {
             element.className = klass
         }
@@ -94,7 +94,7 @@ public class NodeBuilder<T : Node>(
         block: NodeBuilder<T>.() -> Unit = {}
     ): T {
 
-        val element = node.ownerDocument!!.createElementNS(
+        val element = node.ownerOrSelfDocument.createElementNS(
             namespace, name
         ).unsafeCast<T>()
 
@@ -126,7 +126,7 @@ public class NodeBuilder<T : Node>(
         if (text != null && text === node.lastChild) {
             text.appendData(this)
         } else {
-            val created = node.ownerDocument!!.createTextNode(this)
+            val created = node.ownerOrSelfDocument.createTextNode(this)
             node.appendChild(created)
             lastText = created
         }
@@ -139,6 +139,13 @@ public class NodeBuilder<T : Node>(
     }
 
 }
+
+/**
+ * The [Document] creating nodes for this [Node]: its owner document,
+ * or the node itself when it is a [Document], whose `ownerDocument` is `null`.
+ */
+private val Node.ownerOrSelfDocument: Document
+    get() = ownerDocument ?: unsafeCast<Document>()
 
 public inline val <T: HTMLElement> NodeBuilder<T>.dataset: DataBuilder get() = DataBuilder(
     element = node
