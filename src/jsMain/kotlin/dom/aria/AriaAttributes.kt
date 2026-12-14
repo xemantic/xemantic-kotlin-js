@@ -39,18 +39,30 @@ public inline var AriaBuilder.label: String?
     get() = get("label")
     set(value) { set("label", value) }
 
+/**
+ * Maps an ARIA `true` / `false` attribute value to a [Boolean],
+ * and anything else (absent, `undefined`, empty, or any other token) to `null`,
+ * so that reading authored markup never throws.
+ */
+@PublishedApi
+internal fun String?.toAriaBoolean(): Boolean? = when (this) {
+    "true" -> true
+    "false" -> false
+    else -> null
+}
+
 public inline var AriaBuilder.hidden: Boolean?
-    get() = get("hidden")?.toBooleanStrict()
+    get() = get("hidden").toAriaBoolean()
     set(value) { set("hidden", value?.toString()) }
 
 public inline var AriaBuilder.disabled: Boolean?
-    get() = get("disabled")?.toBooleanStrict()
+    get() = get("disabled").toAriaBoolean()
     set(value) { set("disabled", value?.toString()) }
 
 public inline var AriaBuilder.expanded: Boolean?
-    get() = get("expanded")?.toBooleanStrict()
+    get() = get("expanded").toAriaBoolean()
     set(value) { set("expanded", value?.toString()) }
 
 public inline var AriaBuilder.selected: Boolean?
-    get() = get("selected")?.toBooleanStrict()
+    get() = get("selected").toAriaBoolean()
     set(value) { set("selected", value?.toString()) }
