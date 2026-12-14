@@ -34,8 +34,8 @@ final class com.xemantic.kotlin.js.dom.aria/AriaBuilder { // com.xemantic.kotlin
     final val element // com.xemantic.kotlin.js.dom.aria/AriaBuilder.element|{}element[0]
         final fun <get-element>(): org.w3c.dom/Element // com.xemantic.kotlin.js.dom.aria/AriaBuilder.element.<get-element>|<get-element>(){}[0]
 
-    final inline fun get(kotlin/String): kotlin/String? // com.xemantic.kotlin.js.dom.aria/AriaBuilder.get|get(kotlin.String){}[0]
-    final inline fun set(kotlin/String, kotlin/String?) // com.xemantic.kotlin.js.dom.aria/AriaBuilder.set|set(kotlin.String;kotlin.String?){}[0]
+    final fun get(kotlin/String): kotlin/String? // com.xemantic.kotlin.js.dom.aria/AriaBuilder.get|get(kotlin.String){}[0]
+    final fun set(kotlin/String, kotlin/String?) // com.xemantic.kotlin.js.dom.aria/AriaBuilder.set|set(kotlin.String;kotlin.String?){}[0]
 }
 
 final class com.xemantic.kotlin.js.dom/DataBuilder { // com.xemantic.kotlin.js.dom/DataBuilder|null[0]

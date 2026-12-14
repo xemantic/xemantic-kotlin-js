@@ -97,6 +97,10 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   inlining copied the whole creation logic to every call site,
   making the minified JS of a consumer about 3x larger (and its gzip about 3x worse, since each copy gets unique local names).
   Keep `inline` only for a helper whose body is a single trivial expression.
+  `AriaBuilder.get` / `set` are non-inline for the same reason (about 6-8% of a consumer bundle),
+  but two tempting follow-ups measured *worse* and should not be retried:
+  making the typed `AriaBuilder.label` / `hidden` / … properties non-inline (each becomes a function that outweighs its call sites),
+  and turning `AriaBuilder` into a `value class` (its constructor is not inlined across modules).
 
 ## Anti-patterns to avoid
 
