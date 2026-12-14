@@ -827,10 +827,19 @@ public fun NodeBuilder<*>.dialog(
 
 // region Template and slots
 
+/**
+ * Creates a `<template>` element.
+ *
+ * The [block] builds into [HTMLTemplateElement.content], not into the element itself,
+ * so that cloning the content yields the built nodes,
+ * while the [id] still lands on the `<template>` element.
+ */
 public fun NodeBuilder<*>.template(
     id: String? = null,
-    block: NodeBuilder<HTMLTemplateElement>.() -> Unit = {}
-): HTMLTemplateElement = element("template", id = id, block = block)
+    block: NodeBuilder<DocumentFragment>.() -> Unit = {}
+): HTMLTemplateElement = element<HTMLTemplateElement>("template", id = id) {
+    NodeBuilder(node.content).block()
+}
 
 public fun NodeBuilder<*>.slot(
     klass: String? = null,
