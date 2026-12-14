@@ -35,6 +35,59 @@ dependencies {
 }
 ```
 
+### Smaller bundles: compile the application to ES2015
+
+By default Kotlin/JS compiles to ES5, one CommonJS-style module per library.
+An application built with the DOM DSL gets a much smaller production bundle
+when its `build.gradle.kts` asks for ES2015 instead:
+
+```kotlin
+kotlin {
+    js {
+        browser()
+        binaries.executable()
+        compilerOptions {
+            target = "es2015"
+        }
+    }
+}
+```
+
+The compiler then emits ES modules, classes and arrow functions,
+so webpack can minify across the module boundaries,
+for example inlining an element builder into the place where it is called.
+The setting belongs to the application, not to this library:
+the JavaScript of all its dependencies is generated when the executable is linked.
+
+Measured on production bundles made by `jsBrowserProductionWebpack`:
+
+| Application                                            | ES5 (default)      | ES2015             |
+|--------------------------------------------------------|--------------------|--------------------|
+| a login form and a toolbar made with the DSL           | 7.6 kB (2.6 kB gz) | 5.9 kB (2.1 kB gz) |
+| the [xemantic-ui](https://github.com/xemantic/xemantic-ui) demo, with coroutines and a Markdown parser | 659 kB (168 kB gz) | 441 kB (136 kB gz) |
+
+The experimental `-Xir-generate-inline-anonymous-functions` compiler argument was measured as well:
+it saved another 0.4% of the gzipped size of the bigger application, which is not worth an experimental flag.
+
+> [!NOTE]
+> An ES module has no `require`.
+> A script asking webpack for a style sheet with `require("./css/app.css")`
+> fails at runtime with `require is not defined` once compiled to ES2015.
+> Import it as a module instead, and refer to it, as an import nothing refers to is not generated:
+>
+> ```kotlin
+> @JsModule("./css/app.css")
+> private external object StyleSheets
+>
+> fun main() {
+>     StyleSheets
+>     // ...
+> }
+> ```
+>
+> It has to be an `external object`, which becomes `import * as`:
+> an `external val` becomes a default import, which a style sheet does not have, so webpack fails.
+
 ## Features
 
 ### `globalThis` access

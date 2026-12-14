@@ -26,13 +26,11 @@ public class AriaBuilder(
     internal val element: Element
 ) {
 
-    @Suppress("NOTHING_TO_INLINE")
-    public inline operator fun get(
+    public operator fun get(
         name: String
     ): String? = element["aria-$name"]
 
-    @Suppress("NOTHING_TO_INLINE")
-    public inline operator fun set(
+    public operator fun set(
         name: String,
         value: String?
     ) {
