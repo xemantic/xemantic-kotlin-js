@@ -115,14 +115,20 @@ public class NodeBuilder<T : Node>(
         node.appendChild(this)
     }
 
+    /**
+     * The last [Text] node created by this builder; consecutive strings are merged
+     * into it, but never into a [Text] node owned by the caller.
+     */
+    private var lastText: Text? = null
+
     public operator fun String.unaryPlus() {
-        val lastChild = node.lastChild
-        if (lastChild != null && lastChild is Text) {
-            lastChild.appendData(this)
+        val text = lastText
+        if (text != null && text === node.lastChild) {
+            text.appendData(this)
         } else {
-            node.appendChild(
-                node.ownerDocument!!.createTextNode(this)
-            )
+            val created = node.ownerDocument!!.createTextNode(this)
+            node.appendChild(created)
+            lastText = created
         }
     }
 

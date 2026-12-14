@@ -322,6 +322,47 @@ class DomDslTest {
     }
 
     @Test
+    fun `should not merge a string into a Text node added by the caller`() = runTest {
+        // given
+        val counter = document.createTextNode("0")
+
+        // when
+        val element = nodes.p {
+            +"Clicks: "
+            +counter
+            +" times"
+        }
+
+        // then
+        element should {
+            have(childNodes.length == 3)
+            have(childNodes[1] === counter)
+            have(counter.data == "0")
+            have((childNodes[2] as Text).data == " times")
+            have(textContent == "Clicks: 0 times")
+        }
+    }
+
+    @Test
+    fun `should not merge a string into pre-existing text when appending`() = runTest {
+        // given
+        val element = nodes.p { +"existing" }
+        val existing = element.firstChild as Text
+
+        // when
+        element + {
+            +" appended"
+        }
+
+        // then
+        element should {
+            have(childNodes.length == 2)
+            have(existing.data == "existing")
+            have((childNodes[1] as Text).data == " appended")
+        }
+    }
+
+    @Test
     fun `should replace contents when NodeBuilder is invoked`() = runTest {
         // given
         val builder = nodes
