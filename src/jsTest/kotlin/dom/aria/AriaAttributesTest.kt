@@ -308,6 +308,84 @@ class AriaAttributesTest {
 
     // endregion
 
+    // region reading boolean aria attributes
+
+    @Test
+    fun `should read boolean aria attributes set to true or false`() {
+        // given
+        val button = nodes.button()
+        button.setAttribute("aria-hidden", "true")
+        button.setAttribute("aria-disabled", "false")
+        button.setAttribute("aria-expanded", "true")
+        button.setAttribute("aria-selected", "false")
+
+        // when
+        val aria = button.aria
+
+        // then
+        assert(aria.hidden == true)
+        assert(aria.disabled == false)
+        assert(aria.expanded == true)
+        assert(aria.selected == false)
+    }
+
+    @Test
+    fun `should read boolean aria attributes with value undefined as null`() {
+        // given
+        val button = nodes.button()
+        listOf("hidden", "disabled", "expanded", "selected").forEach {
+            button.setAttribute("aria-$it", "undefined")
+        }
+
+        // when
+        val aria = button.aria
+
+        // then
+        assert(aria.hidden == null)
+        assert(aria.disabled == null)
+        assert(aria.expanded == null)
+        assert(aria.selected == null)
+    }
+
+    @Test
+    fun `should read boolean aria attributes with empty value as null`() {
+        // given
+        val button = nodes.button()
+        listOf("hidden", "disabled", "expanded", "selected").forEach {
+            button.setAttribute("aria-$it", "")
+        }
+
+        // when
+        val aria = button.aria
+
+        // then
+        assert(aria.hidden == null)
+        assert(aria.disabled == null)
+        assert(aria.expanded == null)
+        assert(aria.selected == null)
+    }
+
+    @Test
+    fun `should read boolean aria attributes with non-canonical value as null`() {
+        // given
+        val button = nodes.button()
+        button.setAttribute("aria-hidden", "TRUE")
+        button.setAttribute("aria-disabled", "False")
+        button.setAttribute("aria-expanded", "yes")
+        button.setAttribute("aria-selected", "1")
+
+        // when
+        val aria = button.aria
+
+        // then
+        assert(aria.hidden == null)
+        assert(aria.disabled == null)
+        assert(aria.expanded == null)
+        assert(aria.selected == null)
+    }
+
+    // endregion
+
     // region generic aria attributes
 
     @Test
