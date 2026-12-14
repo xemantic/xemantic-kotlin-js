@@ -19,182 +19,182 @@ package com.xemantic.kotlin.js.dom.svg
 import com.xemantic.kotlin.js.dom.NodeBuilder
 import org.w3c.dom.svg.*
 
-public inline fun <T : SVGElement> NodeBuilder<*>.svgElement(
+public fun <T : SVGElement> NodeBuilder<*>.svgElement(
     name: String,
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<T>.() -> Unit = {}
+    block: NodeBuilder<T>.() -> Unit = {}
 ): T = elementNs("http://www.w3.org/2000/svg", name, klass, id, block)
 
 // Container / Structural
 
-public inline fun NodeBuilder<*>.svg(
+public fun NodeBuilder<*>.svg(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGSVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGSVGElement>.() -> Unit = {}
 ): SVGSVGElement = svgElement("svg", klass, id, block)
 
-public inline fun NodeBuilder<*>.g(
+public fun NodeBuilder<*>.g(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGGElement>.() -> Unit = {}
 ): SVGGElement = svgElement("g", klass, id, block)
 
-public inline fun NodeBuilder<*>.defs(
+public fun NodeBuilder<*>.defs(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGDefsElement>.() -> Unit = {}
+    block: NodeBuilder<SVGDefsElement>.() -> Unit = {}
 ): SVGDefsElement = svgElement("defs", klass, id, block)
 
-public inline fun NodeBuilder<*>.symbol(
+public fun NodeBuilder<*>.symbol(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGSymbolElement>.() -> Unit = {}
+    block: NodeBuilder<SVGSymbolElement>.() -> Unit = {}
 ): SVGSymbolElement = svgElement("symbol", klass, id, block)
 
-public inline fun NodeBuilder<*>.use(
+public fun NodeBuilder<*>.use(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGUseElement>.() -> Unit = {}
+    block: NodeBuilder<SVGUseElement>.() -> Unit = {}
 ): SVGUseElement = svgElement("use", klass, id, block)
 
-public inline fun NodeBuilder<*>.switch(
+public fun NodeBuilder<*>.switch(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGSwitchElement>.() -> Unit = {}
+    block: NodeBuilder<SVGSwitchElement>.() -> Unit = {}
 ): SVGSwitchElement = svgElement("switch", klass, id, block)
 
-public inline fun NodeBuilder<*>.foreignObject(
+public fun NodeBuilder<*>.foreignObject(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGForeignObjectElement>.() -> Unit = {}
+    block: NodeBuilder<SVGForeignObjectElement>.() -> Unit = {}
 ): SVGForeignObjectElement = svgElement("foreignObject", klass, id, block)
 
 // Shape
 
-public inline fun NodeBuilder<*>.circle(
+public fun NodeBuilder<*>.circle(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGCircleElement>.() -> Unit = {}
+    block: NodeBuilder<SVGCircleElement>.() -> Unit = {}
 ): SVGCircleElement = svgElement("circle", klass, id, block)
 
-public inline fun NodeBuilder<*>.ellipse(
+public fun NodeBuilder<*>.ellipse(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGEllipseElement>.() -> Unit = {}
+    block: NodeBuilder<SVGEllipseElement>.() -> Unit = {}
 ): SVGEllipseElement = svgElement("ellipse", klass, id, block)
 
-public inline fun NodeBuilder<*>.line(
+public fun NodeBuilder<*>.line(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGLineElement>.() -> Unit = {}
+    block: NodeBuilder<SVGLineElement>.() -> Unit = {}
 ): SVGLineElement = svgElement("line", klass, id, block)
 
-public inline fun NodeBuilder<*>.path(
+public fun NodeBuilder<*>.path(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGPathElement>.() -> Unit = {}
+    block: NodeBuilder<SVGPathElement>.() -> Unit = {}
 ): SVGPathElement = svgElement("path", klass, id, block)
 
-public inline fun NodeBuilder<*>.polygon(
+public fun NodeBuilder<*>.polygon(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGPolygonElement>.() -> Unit = {}
+    block: NodeBuilder<SVGPolygonElement>.() -> Unit = {}
 ): SVGPolygonElement = svgElement("polygon", klass, id, block)
 
-public inline fun NodeBuilder<*>.polyline(
+public fun NodeBuilder<*>.polyline(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGPolylineElement>.() -> Unit = {}
+    block: NodeBuilder<SVGPolylineElement>.() -> Unit = {}
 ): SVGPolylineElement = svgElement("polyline", klass, id, block)
 
-public inline fun NodeBuilder<*>.rect(
+public fun NodeBuilder<*>.rect(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGRectElement>.() -> Unit = {}
+    block: NodeBuilder<SVGRectElement>.() -> Unit = {}
 ): SVGRectElement = svgElement("rect", klass, id, block)
 
 // Text
 
-public inline fun NodeBuilder<*>.text(
+public fun NodeBuilder<*>.text(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGTextElement>.() -> Unit = {}
+    block: NodeBuilder<SVGTextElement>.() -> Unit = {}
 ): SVGTextElement = svgElement("text", klass, id, block)
 
-public inline fun NodeBuilder<*>.tspan(
+public fun NodeBuilder<*>.tspan(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGTSpanElement>.() -> Unit = {}
+    block: NodeBuilder<SVGTSpanElement>.() -> Unit = {}
 ): SVGTSpanElement = svgElement("tspan", klass, id, block)
 
-public inline fun NodeBuilder<*>.textPath(
+public fun NodeBuilder<*>.textPath(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGTextPathElement>.() -> Unit = {}
+    block: NodeBuilder<SVGTextPathElement>.() -> Unit = {}
 ): SVGTextPathElement = svgElement("textPath", klass, id, block)
 
 // Gradient / Paint
 
-public inline fun NodeBuilder<*>.linearGradient(
+public fun NodeBuilder<*>.linearGradient(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGLinearGradientElement>.() -> Unit = {}
+    block: NodeBuilder<SVGLinearGradientElement>.() -> Unit = {}
 ): SVGLinearGradientElement = svgElement("linearGradient", klass, id, block)
 
-public inline fun NodeBuilder<*>.radialGradient(
+public fun NodeBuilder<*>.radialGradient(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGRadialGradientElement>.() -> Unit = {}
+    block: NodeBuilder<SVGRadialGradientElement>.() -> Unit = {}
 ): SVGRadialGradientElement = svgElement("radialGradient", klass, id, block)
 
-public inline fun NodeBuilder<*>.stop(
+public fun NodeBuilder<*>.stop(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGStopElement>.() -> Unit = {}
+    block: NodeBuilder<SVGStopElement>.() -> Unit = {}
 ): SVGStopElement = svgElement("stop", klass, block = block)
 
-public inline fun NodeBuilder<*>.pattern(
+public fun NodeBuilder<*>.pattern(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGPatternElement>.() -> Unit = {}
+    block: NodeBuilder<SVGPatternElement>.() -> Unit = {}
 ): SVGPatternElement = svgElement("pattern", klass, id, block)
 
-public inline fun NodeBuilder<*>.marker(
+public fun NodeBuilder<*>.marker(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGMarkerElement>.() -> Unit = {}
+    block: NodeBuilder<SVGMarkerElement>.() -> Unit = {}
 ): SVGMarkerElement = svgElement("marker", klass, id, block)
 
 // Clipping / Masking
 
-public inline fun NodeBuilder<*>.clipPath(
+public fun NodeBuilder<*>.clipPath(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("clipPath", klass, id, block)
 
-public inline fun NodeBuilder<*>.mask(
+public fun NodeBuilder<*>.mask(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("mask", klass, id, block)
 
 // Image
 
-public inline fun NodeBuilder<*>.image(
+public fun NodeBuilder<*>.image(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGImageElement>.() -> Unit = {}
+    block: NodeBuilder<SVGImageElement>.() -> Unit = {}
 ): SVGImageElement = svgElement("image", klass, id, block)
 
 // Link
 
-public inline fun NodeBuilder<*>.a(
+public fun NodeBuilder<*>.a(
     klass: String? = null,
     id: String? = null,
     href: String? = null,
     target: String? = null,
-    crossinline block: NodeBuilder<SVGAElement>.() -> Unit = {}
+    block: NodeBuilder<SVGAElement>.() -> Unit = {}
 ): SVGAElement = svgElement("a", klass, id) {
     if (href != null) { node.setAttribute("href", href) }
     if (target != null) { node.setAttribute("target", target) }
@@ -203,170 +203,170 @@ public inline fun NodeBuilder<*>.a(
 
 // Filter
 
-public inline fun NodeBuilder<*>.filter(
+public fun NodeBuilder<*>.filter(
     klass: String? = null,
     id: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("filter", klass, id, block)
 
-public inline fun NodeBuilder<*>.feBlend(
+public fun NodeBuilder<*>.feBlend(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feBlend", klass, block = block)
 
-public inline fun NodeBuilder<*>.feColorMatrix(
+public fun NodeBuilder<*>.feColorMatrix(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feColorMatrix", klass, block = block)
 
-public inline fun NodeBuilder<*>.feComponentTransfer(
+public fun NodeBuilder<*>.feComponentTransfer(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feComponentTransfer", klass, block = block)
 
-public inline fun NodeBuilder<*>.feComposite(
+public fun NodeBuilder<*>.feComposite(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feComposite", klass, block = block)
 
-public inline fun NodeBuilder<*>.feConvolveMatrix(
+public fun NodeBuilder<*>.feConvolveMatrix(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feConvolveMatrix", klass, block = block)
 
-public inline fun NodeBuilder<*>.feDiffuseLighting(
+public fun NodeBuilder<*>.feDiffuseLighting(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feDiffuseLighting", klass, block = block)
 
-public inline fun NodeBuilder<*>.feDisplacementMap(
+public fun NodeBuilder<*>.feDisplacementMap(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feDisplacementMap", klass, block = block)
 
-public inline fun NodeBuilder<*>.feDistantLight(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.feDistantLight(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feDistantLight", block = block)
 
-public inline fun NodeBuilder<*>.feFlood(
+public fun NodeBuilder<*>.feFlood(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feFlood", klass, block = block)
 
-public inline fun NodeBuilder<*>.feFuncA(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.feFuncA(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feFuncA", block = block)
 
-public inline fun NodeBuilder<*>.feFuncB(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.feFuncB(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feFuncB", block = block)
 
-public inline fun NodeBuilder<*>.feFuncG(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.feFuncG(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feFuncG", block = block)
 
-public inline fun NodeBuilder<*>.feFuncR(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.feFuncR(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feFuncR", block = block)
 
-public inline fun NodeBuilder<*>.feGaussianBlur(
+public fun NodeBuilder<*>.feGaussianBlur(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feGaussianBlur", klass, block = block)
 
-public inline fun NodeBuilder<*>.feImage(
+public fun NodeBuilder<*>.feImage(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feImage", klass, block = block)
 
-public inline fun NodeBuilder<*>.feMerge(
+public fun NodeBuilder<*>.feMerge(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feMerge", klass, block = block)
 
-public inline fun NodeBuilder<*>.feMergeNode(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.feMergeNode(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feMergeNode", block = block)
 
-public inline fun NodeBuilder<*>.feMorphology(
+public fun NodeBuilder<*>.feMorphology(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feMorphology", klass, block = block)
 
-public inline fun NodeBuilder<*>.feOffset(
+public fun NodeBuilder<*>.feOffset(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feOffset", klass, block = block)
 
-public inline fun NodeBuilder<*>.fePointLight(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.fePointLight(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("fePointLight", block = block)
 
-public inline fun NodeBuilder<*>.feSpecularLighting(
+public fun NodeBuilder<*>.feSpecularLighting(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feSpecularLighting", klass, block = block)
 
-public inline fun NodeBuilder<*>.feSpotLight(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.feSpotLight(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feSpotLight", block = block)
 
-public inline fun NodeBuilder<*>.feTile(
+public fun NodeBuilder<*>.feTile(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feTile", klass, block = block)
 
-public inline fun NodeBuilder<*>.feTurbulence(
+public fun NodeBuilder<*>.feTurbulence(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("feTurbulence", klass, block = block)
 
 // Animation
 
-public inline fun NodeBuilder<*>.animate(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.animate(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("animate", block = block)
 
-public inline fun NodeBuilder<*>.animateMotion(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.animateMotion(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("animateMotion", block = block)
 
-public inline fun NodeBuilder<*>.animateTransform(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.animateTransform(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("animateTransform", block = block)
 
-public inline fun NodeBuilder<*>.set(
-    crossinline block: NodeBuilder<SVGElement>.() -> Unit = {}
+public fun NodeBuilder<*>.set(
+    block: NodeBuilder<SVGElement>.() -> Unit = {}
 ): SVGElement = svgElement("set", block = block)
 
 // Descriptive
 
-public inline fun NodeBuilder<*>.title(
+public fun NodeBuilder<*>.title(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGTitleElement>.() -> Unit = {}
+    block: NodeBuilder<SVGTitleElement>.() -> Unit = {}
 ): SVGTitleElement = svgElement("title", klass, block = block)
 
-public inline fun NodeBuilder<*>.desc(
+public fun NodeBuilder<*>.desc(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGDescElement>.() -> Unit = {}
+    block: NodeBuilder<SVGDescElement>.() -> Unit = {}
 ): SVGDescElement = svgElement("desc", klass, block = block)
 
-public inline fun NodeBuilder<*>.metadata(
+public fun NodeBuilder<*>.metadata(
     klass: String? = null,
-    crossinline block: NodeBuilder<SVGMetadataElement>.() -> Unit = {}
+    block: NodeBuilder<SVGMetadataElement>.() -> Unit = {}
 ): SVGMetadataElement = svgElement("metadata", klass, block = block)
 
 // Style / Script / View
 
-public inline fun NodeBuilder<*>.style(
-    crossinline block: NodeBuilder<SVGStyleElement>.() -> Unit = {}
+public fun NodeBuilder<*>.style(
+    block: NodeBuilder<SVGStyleElement>.() -> Unit = {}
 ): SVGStyleElement = svgElement("style", block = block)
 
-public inline fun NodeBuilder<*>.script(
-    crossinline block: NodeBuilder<SVGScriptElement>.() -> Unit = {}
+public fun NodeBuilder<*>.script(
+    block: NodeBuilder<SVGScriptElement>.() -> Unit = {}
 ): SVGScriptElement = svgElement("script", block = block)
 
-public inline fun NodeBuilder<*>.view(
+public fun NodeBuilder<*>.view(
     id: String? = null,
-    crossinline block: NodeBuilder<SVGViewElement>.() -> Unit = {}
+    block: NodeBuilder<SVGViewElement>.() -> Unit = {}
 ): SVGViewElement = svgElement("view", id = id, block = block)
