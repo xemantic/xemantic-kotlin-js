@@ -31,6 +31,7 @@ import com.xemantic.markanywhere.render.renderHtml
 import kotlinx.browser.document
 import kotlinx.coroutines.test.runTest
 import org.w3c.dom.Element
+import org.w3c.dom.HTMLTemplateElement
 import org.w3c.dom.Text
 import org.w3c.dom.get
 import kotlin.test.Test
@@ -654,5 +655,252 @@ class DomDslTest {
             have(documentElement?.firstElementChild?.getAttribute("class") == "group")
         }
     }
+
+    // region Existing template element
+
+    @Test
+    fun `should build into the content of an existing template when invoked`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+
+        // when
+        val result = template {
+            tr { td() }
+        }
+
+        // then
+        assert(result === template)
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+        assert(template.content.querySelector("tr > td") != null)
+    }
+
+    @Test
+    fun `should replace the content of an existing template when invoked`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+        val stale = document.createElement("p")
+        template.content.appendChild(stale)
+
+        // when
+        template {
+            span { +"new" }
+        }
+
+        // then
+        assert(stale.parentNode == null)
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+        assert(template.content.firstChild?.nodeName == "SPAN")
+        assert(template.content.textContent == "new")
+    }
+
+    @Test
+    fun `should append to the content of an existing template with plus`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+        val existing = document.createElement("p")
+        template.content.appendChild(existing)
+
+        // when
+        val result = template + {
+            tr { td() }
+        }
+
+        // then
+        assert(result === template)
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 2)
+        assert(template.content.firstChild === existing)
+        assert(template.content.lastChild?.nodeName == "TR")
+        assert(template.content.querySelector("tr > td") != null)
+    }
+
+    @Test
+    fun `should replace the content of a template when its NodeBuilder is invoked`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+        val stale = document.createElement("p")
+        template.content.appendChild(stale)
+        val builder = NodeBuilder(template)
+
+        // when
+        builder {
+            span()
+        }
+
+        // then
+        assert(stale.parentNode == null)
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+        assert(template.content.firstChild?.nodeName == "SPAN")
+    }
+
+    @Test
+    fun `should append to the content of a template with plus of its NodeBuilder`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+        val existing = document.createElement("p")
+        template.content.appendChild(existing)
+        val builder = NodeBuilder(template)
+
+        // when
+        builder + {
+            span()
+        }
+
+        // then
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 2)
+        assert(template.content.firstChild === existing)
+        assert(template.content.lastChild?.nodeName == "SPAN")
+    }
+
+    @Test
+    fun `should mutate the template element itself while building into its content`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template + {
+            attributes {
+                id = "row-template"
+            }
+            node.className = "rows"
+            aria.label = "Row"
+            dataset["kind"] = "row"
+            hidden = true
+            tr()
+        }
+
+        // then
+        assert(template.id == "row-template")
+        assert(template.className == "rows")
+        assert(template.getAttribute("aria-label") == "Row")
+        assert(template.getAttribute("data-kind") == "row")
+        assert(template.hidden)
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+    }
+
+    @Test
+    fun `should keep the content of a template when only its properties are mutated`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+        val existing = document.createElement("p")
+        template.content.appendChild(existing)
+
+        // when
+        template + {
+            node.id = "row-template"
+        }
+
+        // then
+        assert(template.id == "row-template")
+        assert(template.content.childNodes.length == 1)
+        assert(template.content.firstChild === existing)
+    }
+
+    @Test
+    fun `should merge consecutive strings into one Text node of the template content`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template {
+            +"Hello, "
+            +"World"
+        }
+
+        // then
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+        assert(template.content.firstChild is Text)
+        assert(template.content.textContent == "Hello, World")
+    }
+
+    @Test
+    fun `should append an existing node to the content of a template`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+        val paragraph = document.createElement("p")
+
+        // when
+        template + {
+            +paragraph
+        }
+
+        // then
+        assert(template.childNodes.length == 0)
+        assert(paragraph.parentNode === template.content)
+    }
+
+    @Test
+    fun `should build into the content of a template created with the generic element builder`() {
+        // when
+        val template = nodes.element<HTMLTemplateElement>("template", id = "generic") {
+            "my-row"("row") {
+                +"cell"
+            }
+        }
+
+        // then
+        assert(template.id == "generic")
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+        assert(template.content.querySelector("my-row.row")?.textContent == "cell")
+    }
+
+    @Test
+    fun `should create template content elements in the document owning the content`() {
+        // given
+        val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template {
+            div {
+                +"text"
+            }
+        }
+
+        // then
+        val div = template.content.firstChild
+        assert(div?.ownerDocument === template.content.ownerDocument)
+        assert(div?.firstChild?.ownerDocument === template.content.ownerDocument)
+    }
+
+    @Test
+    fun `should build into a template of another document`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val template = doc.createElement("template").unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template {
+            tr { td() }
+        }
+
+        // then
+        assert(template.childNodes.length == 0)
+        assert(template.content.querySelector("tr > td") != null)
+    }
+
+    @Test
+    fun `should build into a non-HTML element named template itself`() {
+        // given
+        val element = document.createElementNS("http://www.w3.org/2000/svg", "template")
+
+        // when
+        element {
+            g("group")
+        }
+
+        // then
+        assert(element.childNodes.length == 1)
+        assert(element.firstElementChild?.localName == "g")
+        assert(element.firstElementChild?.namespaceURI == "http://www.w3.org/2000/svg")
+    }
+
+    // endregion
 
 }
