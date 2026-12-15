@@ -17,7 +17,9 @@
 package com.xemantic.kotlin.js.dom.html
 
 import com.xemantic.kotlin.js.dom.element.set
+import com.xemantic.kotlin.js.dom.invoke
 import com.xemantic.kotlin.js.dom.nodes
+import com.xemantic.kotlin.js.dom.plus
 import com.xemantic.kotlin.test.assert
 import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.sameAsHtml
