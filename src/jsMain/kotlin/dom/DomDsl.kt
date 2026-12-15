@@ -34,36 +34,59 @@ public val nodes: NodeBuilder<DocumentFragment> get() = NodeBuilder(
  * then builds new ones with the [block].
  *
  * A [Document] keeps its [DocumentType] child (`<!DOCTYPE html>`),
- * so that a rebuilt page does not fall back to quirks mode -
- * the new root element is appended after it.
+ * so that a rebuilt page does not fall back to quirks mode:
+ * the doctype is detached together with the other children,
+ * and put back as the first child once the [block] is done (also when it throws).
+ * A doctype appended by the [block] itself (`+doctype`, before the root element,
+ * as the DOM requires) takes the place of the kept one -
+ * be it the same node or another one.
  *
  * Use [plus] to append without removing anything.
  */
 public inline operator fun <T : Node> T.invoke(
     crossinline block: NodeBuilder<T>.() -> Unit
 ): T {
-    clearContents()
-    NodeBuilder(this).block()
+    val doctype = clearContents()
+    try {
+        NodeBuilder(this).block()
+    } finally {
+        restoreDoctype(doctype)
+    }
     return this
 }
 
+/** The value of `Node.DOCUMENT_NODE`, inlined not to read the global `Node`. */
+private const val DOCUMENT_NODE: Short = 9
+
 /**
- * Removes all the children of this node,
- * except for the [DocumentType] of a [Document].
+ * Removes all the children of this node.
+ *
+ * @return the removed [DocumentType] if this node is a [Document] having one,
+ *   to be passed to [restoreDoctype].
  */
 @PublishedApi
-internal fun Node.clearContents() {
-    if (nodeType == Node.DOCUMENT_NODE) {
-        var child = firstChild
-        while (child != null) {
-            val next = child.nextSibling
-            if (child.nodeType != Node.DOCUMENT_TYPE_NODE) {
-                removeChild(child)
-            }
-            child = next
-        }
+internal fun Node.clearContents(): DocumentType? {
+    val doctype = if (nodeType == DOCUMENT_NODE) {
+        unsafeCast<Document>().doctype
     } else {
-        clear()
+        null
+    }
+    clear()
+    return doctype
+}
+
+/**
+ * Puts the [doctype] removed by [clearContents] back as the first child of this [Document],
+ * unless the document got a doctype in the meantime, or the [doctype] was adopted elsewhere.
+ */
+@PublishedApi
+internal fun Node.restoreDoctype(doctype: DocumentType?) {
+    if (doctype != null
+        && doctype.parentNode == null
+        && unsafeCast<Document>().doctype == null
+    ) {
+        // always valid: no other doctype, and no element can precede the first child
+        insertBefore(doctype, firstChild)
     }
 }
 
@@ -88,13 +111,17 @@ public class NodeBuilder<T : Node>(
      * then builds new ones with the [block].
      *
      * A [Document] keeps its [DocumentType] child (`<!DOCTYPE html>`),
-     * the new root element is appended after it.
+     * unless the [block] appends a doctype itself - see [Node.invoke].
      */
     public inline operator fun invoke(
         crossinline block: NodeBuilder<T>.() -> Unit
     ) {
-        node.clearContents()
-        block()
+        val doctype = node.clearContents()
+        try {
+            block()
+        } finally {
+            node.restoreDoctype(doctype)
+        }
     }
 
     public inline operator fun plus(

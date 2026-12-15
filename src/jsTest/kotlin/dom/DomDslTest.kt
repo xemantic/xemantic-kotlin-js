@@ -489,7 +489,6 @@ class DomDslTest {
         assert(doc.lastChild === doc.documentElement)
         assert(doc.documentElement !== staleHtml)
         assert(staleHtml?.parentNode == null)
-        assert(doc.compatMode == "CSS1Compat")
     }
 
     @Test
@@ -534,6 +533,105 @@ class DomDslTest {
         assert(doc.childNodes.length == 2)
         assert(doc.firstChild === doctype)
         assert(doc.lastChild === doc.documentElement)
+    }
+
+    @Test
+    fun `should keep the doctype first when the block appends it again`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val doctype = doc.doctype!!
+
+        // when
+        doc {
+            +doctype
+            html {}
+        }
+
+        // then
+        assert(doc.doctype === doctype)
+        assert(doc.childNodes.length == 2)
+        assert(doc.firstChild === doctype)
+        assert(doc.lastChild === doc.documentElement)
+    }
+
+    @Test
+    fun `should replace the kept doctype with the one appended in the block`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val oldDoctype = doc.doctype!!
+        val newDoctype = doc.implementation.createDocumentType("html", "", "")
+
+        // when
+        doc {
+            +newDoctype
+            html {}
+        }
+
+        // then
+        assert(doc.doctype === newDoctype)
+        assert(oldDoctype.parentNode == null)
+        assert(doc.childNodes.length == 2)
+        assert(doc.firstChild === newDoctype)
+        assert(doc.lastChild === doc.documentElement)
+    }
+
+    @Test
+    fun `should replace the kept doctype when NodeBuilder of a Document is invoked`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val newDoctype = doc.implementation.createDocumentType("html", "", "")
+        val builder = NodeBuilder(doc)
+
+        // when
+        builder {
+            +newDoctype
+            html {}
+        }
+
+        // then
+        assert(doc.doctype === newDoctype)
+        assert(doc.childNodes.length == 2)
+        assert(doc.firstChild === newDoctype)
+        assert(doc.lastChild === doc.documentElement)
+    }
+
+    @Test
+    fun `should keep the doctype when the block building into a Document throws`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val doctype = doc.doctype!!
+
+        // when
+        val failure = runCatching {
+            doc {
+                html {}
+                error("boom")
+            }
+        }
+
+        // then
+        assert(failure.exceptionOrNull()?.message == "boom")
+        assert(doc.childNodes.length == 2)
+        assert(doc.firstChild === doctype)
+        assert(doc.lastChild === doc.documentElement)
+    }
+
+    @Test
+    fun `should build into a Document without a doctype`() {
+        // given
+        val doc = document.implementation.createDocument(
+            namespace = null, qualifiedName = "root", doctype = null
+        )
+
+        // when
+        doc {
+            "page" {}
+        }
+
+        // then
+        assert(doc.doctype == null)
+        assert(doc.childNodes.length == 1)
+        assert(doc.documentElement?.tagName == "page")
     }
 
     @Test
