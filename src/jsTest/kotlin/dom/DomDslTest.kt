@@ -20,6 +20,8 @@ import com.xemantic.kotlin.js.dom.aria.aria
 import com.xemantic.kotlin.js.dom.aria.label
 import com.xemantic.kotlin.js.dom.aria.role
 import com.xemantic.kotlin.js.dom.html.*
+import com.xemantic.kotlin.js.dom.svg.g
+import com.xemantic.kotlin.js.dom.svg.svg
 import com.xemantic.kotlin.test.assert
 import com.xemantic.kotlin.test.coroutines.should
 import com.xemantic.kotlin.test.have
@@ -322,6 +324,47 @@ class DomDslTest {
     }
 
     @Test
+    fun `should not merge a string into a Text node added by the caller`() = runTest {
+        // given
+        val counter = document.createTextNode("0")
+
+        // when
+        val element = nodes.p {
+            +"Clicks: "
+            +counter
+            +" times"
+        }
+
+        // then
+        element should {
+            have(childNodes.length == 3)
+            have(childNodes[1] === counter)
+            have(counter.data == "0")
+            have((childNodes[2] as Text).data == " times")
+            have(textContent == "Clicks: 0 times")
+        }
+    }
+
+    @Test
+    fun `should not merge a string into pre-existing text when appending`() = runTest {
+        // given
+        val element = nodes.p { +"existing" }
+        val existing = element.firstChild as Text
+
+        // when
+        element + {
+            +" appended"
+        }
+
+        // then
+        element should {
+            have(childNodes.length == 2)
+            have(existing.data == "existing")
+            have((childNodes[1] as Text).data == " appended")
+        }
+    }
+
+    @Test
     fun `should replace contents when NodeBuilder is invoked`() = runTest {
         // given
         val builder = nodes
@@ -393,6 +436,55 @@ class DomDslTest {
               </section>
             </article>
         """.trimIndent()
+    }
+
+    @Test
+    fun `should build HTML elements directly into a Document node`() = runTest {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+
+        // when
+        doc {
+            html(lang = "en") {
+                head {
+                    title { +"Hello" }
+                }
+                body {
+                    div("foo") { +"World" }
+                }
+            }
+        }
+
+        // then
+        doc should {
+            have(childNodes.length == 1)
+            have(documentElement?.getAttribute("lang") == "en")
+            have(documentElement?.ownerDocument === doc)
+            have(title == "Hello")
+            have(body?.firstElementChild?.className == "foo")
+            have(body?.textContent == "World")
+        }
+    }
+
+    @Test
+    fun `should build namespaced elements directly into a Document node`() = runTest {
+        // given
+        val doc = document.implementation.createDocument(null, "")
+
+        // when
+        doc {
+            svg {
+                g("group")
+            }
+        }
+
+        // then
+        doc should {
+            have(documentElement?.namespaceURI == "http://www.w3.org/2000/svg")
+            have(documentElement?.localName == "svg")
+            have(documentElement?.ownerDocument === doc)
+            have(documentElement?.firstElementChild?.getAttribute("class") == "group")
+        }
     }
 
 }
