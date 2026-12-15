@@ -1096,6 +1096,63 @@ class HtmlElementsTest {
     }
 
     @Test
+    fun `should set class and attributes on the template element itself`() {
+        // when
+        val template = nodes.template(
+            id = "row-template",
+            klass = "row",
+            attributes = {
+                setAttribute("data-kind", "row")
+                title = "Row"
+            }
+        ) {
+            tr { td("cell") }
+        }
+
+        // then
+        template should {
+            have(id == "row-template")
+            have(className == "row")
+            have(getAttribute("data-kind") == "row")
+            have(title == "Row")
+            have(childNodes.length == 0)
+            have(content.childNodes.length == 1)
+            have(content.firstChild?.nodeName == "TR")
+        }
+    }
+
+    @Test
+    fun `should keep the first positional template argument as id`() {
+        // when
+        val template = nodes.template("row-template") {
+            tr { td("cell") }
+        }
+
+        // then
+        template should {
+            have(id == "row-template")
+            have(className == "")
+            have(content.childNodes.length == 1)
+        }
+    }
+
+    @Test
+    fun `should set template attributes without building any content`() {
+        // when
+        val template = nodes.template(
+            attributes = { setAttribute("data-kind", "empty") }
+        )
+
+        // then
+        template should {
+            have(getAttribute("data-kind") == "empty")
+            have(!hasAttribute("id"))
+            have(!hasAttribute("class"))
+            have(content.childNodes.length == 0)
+        }
+    }
+
+    @Test
     fun `should create slot elements`() = runTest {
         // when
         val div = nodes.div {

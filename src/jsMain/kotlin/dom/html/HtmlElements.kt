@@ -831,13 +831,36 @@ public fun NodeBuilder<*>.dialog(
  * Creates a `<template>` element.
  *
  * The [block] builds into [HTMLTemplateElement.content], not into the element itself,
- * so that cloning the content yields the built nodes,
- * while the [id] still lands on the `<template>` element.
+ * so that cloning the content yields the built nodes.
+ * The `<template>` element is therefore out of reach inside the [block],
+ * and whatever belongs to the element itself is passed as a parameter instead:
+ *
+ * ```
+ * template(
+ *     id = "row-template",
+ *     klass = "row",
+ *     attributes = { setAttribute("data-kind", "row") }
+ * ) {
+ *     tr { td("name") } // built into the content
+ * }
+ * ```
+ *
+ * Note: unlike in the other element builders, the first positional parameter is the [id],
+ * not the [klass], as an id is what a template is usually looked up by.
+ *
+ * @param id the id of the `<template>` element.
+ * @param klass the class of the `<template>` element.
+ * @param attributes configures the `<template>` element itself,
+ *   like [NodeBuilder.attributes] does for the other elements; it runs before the [block].
+ * @param block builds the [HTMLTemplateElement.content].
  */
 public fun NodeBuilder<*>.template(
     id: String? = null,
+    klass: String? = null,
+    attributes: HTMLTemplateElement.() -> Unit = {},
     block: NodeBuilder<DocumentFragment>.() -> Unit = {}
-): HTMLTemplateElement = element<HTMLTemplateElement>("template", id = id) {
+): HTMLTemplateElement = element<HTMLTemplateElement>("template", klass, id) {
+    node.apply(attributes)
     NodeBuilder(node.content).block()
 }
 
