@@ -457,13 +457,83 @@ class DomDslTest {
 
         // then
         doc should {
-            have(childNodes.length == 1)
+            have(childNodes.length == 2) // the doctype and the new <html>
             have(documentElement?.getAttribute("lang") == "en")
             have(documentElement?.ownerDocument === doc)
             have(title == "Hello")
             have(body?.firstElementChild?.className == "foo")
             have(body?.textContent == "World")
         }
+    }
+
+    @Test
+    fun `should keep the doctype when building into a Document with invoke`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val doctype = doc.doctype
+        val staleHtml = doc.documentElement
+
+        // when
+        doc {
+            html {
+                head {}
+                body {}
+            }
+        }
+
+        // then
+        assert(doctype != null)
+        assert(doc.doctype === doctype)
+        assert(doc.childNodes.length == 2)
+        assert(doc.firstChild === doctype)
+        assert(doc.lastChild === doc.documentElement)
+        assert(doc.documentElement !== staleHtml)
+        assert(staleHtml?.parentNode == null)
+        assert(doc.compatMode == "CSS1Compat")
+    }
+
+    @Test
+    fun `should keep the doctype when NodeBuilder of a Document is invoked`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val doctype = doc.doctype
+        val staleHtml = doc.documentElement
+        val builder = NodeBuilder(doc)
+
+        // when
+        builder {
+            html {
+                head {}
+                body {}
+            }
+        }
+
+        // then
+        assert(doctype != null)
+        assert(doc.doctype === doctype)
+        assert(doc.childNodes.length == 2)
+        assert(doc.firstChild === doctype)
+        assert(doc.lastChild === doc.documentElement)
+        assert(doc.documentElement !== staleHtml)
+    }
+
+    @Test
+    fun `should remove comments of a Document while keeping its doctype when invoked`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val doctype = doc.doctype
+        doc.insertBefore(doc.createComment("before"), doctype)
+        doc.appendChild(doc.createComment("after"))
+
+        // when
+        doc {
+            html {}
+        }
+
+        // then
+        assert(doc.childNodes.length == 2)
+        assert(doc.firstChild === doctype)
+        assert(doc.lastChild === doc.documentElement)
     }
 
     @Test

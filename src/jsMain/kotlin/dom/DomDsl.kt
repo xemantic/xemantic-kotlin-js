@@ -29,14 +29,48 @@ public val nodes: NodeBuilder<DocumentFragment> get() = NodeBuilder(
     node = document.createDocumentFragment()
 )
 
+/**
+ * Replaces the contents of this node: removes all of its children,
+ * then builds new ones with the [block].
+ *
+ * A [Document] keeps its [DocumentType] child (`<!DOCTYPE html>`),
+ * so that a rebuilt page does not fall back to quirks mode -
+ * the new root element is appended after it.
+ *
+ * Use [plus] to append without removing anything.
+ */
 public inline operator fun <T : Node> T.invoke(
     crossinline block: NodeBuilder<T>.() -> Unit
 ): T {
-    clear()
+    clearContents()
     NodeBuilder(this).block()
     return this
 }
 
+/**
+ * Removes all the children of this node,
+ * except for the [DocumentType] of a [Document].
+ */
+@PublishedApi
+internal fun Node.clearContents() {
+    if (nodeType == Node.DOCUMENT_NODE) {
+        var child = firstChild
+        while (child != null) {
+            val next = child.nextSibling
+            if (child.nodeType != Node.DOCUMENT_TYPE_NODE) {
+                removeChild(child)
+            }
+            child = next
+        }
+    } else {
+        clear()
+    }
+}
+
+/**
+ * Appends the nodes built with the [block] to this node,
+ * keeping its existing children.
+ */
 public inline operator fun <T : Node> T.plus(
     crossinline block: NodeBuilder<T>.() -> Unit
 ): T {
@@ -49,10 +83,17 @@ public class NodeBuilder<T : Node>(
     public val node: T
 ) {
 
+    /**
+     * Replaces the contents of the [node]: removes all of its children,
+     * then builds new ones with the [block].
+     *
+     * A [Document] keeps its [DocumentType] child (`<!DOCTYPE html>`),
+     * the new root element is appended after it.
+     */
     public inline operator fun invoke(
         crossinline block: NodeBuilder<T>.() -> Unit
     ) {
-        node.clear()
+        node.clearContents()
         block()
     }
 
