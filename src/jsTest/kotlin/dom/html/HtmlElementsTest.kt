@@ -18,7 +18,9 @@ package com.xemantic.kotlin.js.dom.html
 
 import com.xemantic.kotlin.js.dom.element.set
 import com.xemantic.kotlin.js.dom.nodes
+import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.sameAsHtml
+import com.xemantic.kotlin.test.should
 import com.xemantic.markanywhere.js.toSemanticEvents
 import com.xemantic.markanywhere.render.renderHtml
 import kotlinx.coroutines.test.runTest
@@ -1050,37 +1052,66 @@ class HtmlElementsTest {
     // region Template and slots
 
     @Test
-    fun `should create template and slot elements`() = runTest {
-        val body = nodes.body {
-            template(id = "row-template") {
-                tr {
-                    td("name")
-                    td("value")
-                }
-            }
-            div {
-                slot(name ="header") {
-                    +"Default header"
-                }
-                slot(name = "content") {
-                    +"Default content"
-                }
+    fun `should build template children into its content fragment`() = runTest {
+        // when
+        val template = nodes.template(id = "row-template") {
+            tr {
+                td("name")
+                td("value")
             }
         }
-        body.toSemanticEvents().renderHtml() sameAsHtml """
-            <body>
-              <template id="row-template">
-                <tr>
-                  <td class="name">
-                  </td>
-                  <td class="value">
-                  </td>
-                </tr>
-              </template>
-              <div>
-                <slot name="header">Default header</slot><slot name="content">Default content</slot>
-              </div>
-            </body>
+
+        // then
+        template should {
+            have(id == "row-template")
+            have(childNodes.length == 0)
+            have(content.childNodes.length == 1)
+        }
+        template.content.firstElementChild!!.toSemanticEvents().renderHtml() sameAsHtml """
+            <tr>
+              <td class="name">
+              </td>
+              <td class="value">
+              </td>
+            </tr>
+        """.trimIndent()
+    }
+
+    @Test
+    fun `should clone template content into a populated fragment`() {
+        // given
+        val template = nodes.template {
+            tr { td("cell") }
+        }
+
+        // when
+        val clone = template.content.cloneNode(deep = true)
+
+        // then
+        clone should {
+            have(childNodes.length == 1)
+            have(firstChild?.nodeName == "TR")
+            have(firstChild?.firstChild?.nodeName == "TD")
+        }
+    }
+
+    @Test
+    fun `should create slot elements`() = runTest {
+        // when
+        val div = nodes.div {
+            slot(name = "header") {
+                +"Default header"
+            }
+            slot(name = "content") {
+                +"Default content"
+            }
+        }
+
+        // then
+        div.toSemanticEvents().renderHtml() sameAsHtml """
+            <div>
+              <slot name="header">Default header</slot><slot name="content">Default content</slot>
+            </div>
         """.trimIndent()
     }
 
