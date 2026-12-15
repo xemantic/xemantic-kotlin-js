@@ -20,6 +20,8 @@ import com.xemantic.kotlin.js.dom.aria.aria
 import com.xemantic.kotlin.js.dom.aria.label
 import com.xemantic.kotlin.js.dom.aria.role
 import com.xemantic.kotlin.js.dom.html.*
+import com.xemantic.kotlin.js.dom.svg.g
+import com.xemantic.kotlin.js.dom.svg.svg
 import com.xemantic.kotlin.test.assert
 import com.xemantic.kotlin.test.coroutines.should
 import com.xemantic.kotlin.test.have
@@ -434,6 +436,55 @@ class DomDslTest {
               </section>
             </article>
         """.trimIndent()
+    }
+
+    @Test
+    fun `should build HTML elements directly into a Document node`() = runTest {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+
+        // when
+        doc {
+            html(lang = "en") {
+                head {
+                    title { +"Hello" }
+                }
+                body {
+                    div("foo") { +"World" }
+                }
+            }
+        }
+
+        // then
+        doc should {
+            have(childNodes.length == 1)
+            have(documentElement?.getAttribute("lang") == "en")
+            have(documentElement?.ownerDocument === doc)
+            have(title == "Hello")
+            have(body?.firstElementChild?.className == "foo")
+            have(body?.textContent == "World")
+        }
+    }
+
+    @Test
+    fun `should build namespaced elements directly into a Document node`() = runTest {
+        // given
+        val doc = document.implementation.createDocument(null, "")
+
+        // when
+        doc {
+            svg {
+                g("group")
+            }
+        }
+
+        // then
+        doc should {
+            have(documentElement?.namespaceURI == "http://www.w3.org/2000/svg")
+            have(documentElement?.localName == "svg")
+            have(documentElement?.ownerDocument === doc)
+            have(documentElement?.firstElementChild?.getAttribute("class") == "group")
+        }
     }
 
 }
