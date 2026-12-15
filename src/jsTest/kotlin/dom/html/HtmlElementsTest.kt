@@ -18,8 +18,9 @@ package com.xemantic.kotlin.js.dom.html
 
 import com.xemantic.kotlin.js.dom.element.set
 import com.xemantic.kotlin.js.dom.nodes
-import com.xemantic.kotlin.test.assert
+import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.sameAsHtml
+import com.xemantic.kotlin.test.should
 import com.xemantic.markanywhere.js.toSemanticEvents
 import com.xemantic.markanywhere.render.renderHtml
 import kotlinx.coroutines.test.runTest
@@ -1061,9 +1062,11 @@ class HtmlElementsTest {
         }
 
         // then
-        assert(template.id == "row-template")
-        assert(template.childNodes.length == 0)
-        assert(template.content.childNodes.length == 1)
+        template should {
+            have(id == "row-template")
+            have(childNodes.length == 0)
+            have(content.childNodes.length == 1)
+        }
         template.content.firstElementChild!!.toSemanticEvents().renderHtml() sameAsHtml """
             <tr>
               <td class="name">
@@ -1085,9 +1088,11 @@ class HtmlElementsTest {
         val clone = template.content.cloneNode(deep = true)
 
         // then
-        assert(clone.childNodes.length == 1)
-        assert(clone.firstChild?.nodeName == "TR")
-        assert(clone.firstChild?.firstChild?.nodeName == "TD")
+        clone should {
+            have(childNodes.length == 1)
+            have(firstChild?.nodeName == "TR")
+            have(firstChild?.firstChild?.nodeName == "TD")
+        }
     }
 
     @Test
