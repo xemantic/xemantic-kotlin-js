@@ -366,11 +366,72 @@ class AriaAttributesTest {
     }
 
     @Test
-    fun `should read boolean aria attributes with non-canonical value as null`() {
+    fun `should read boolean aria attributes ASCII case-insensitively`() {
         // given
         val button = nodes.button()
         button.setAttribute("aria-hidden", "TRUE")
         button.setAttribute("aria-disabled", "False")
+        button.setAttribute("aria-expanded", "True")
+        button.setAttribute("aria-selected", "fAlSe")
+
+        // when
+        val aria = button.aria
+
+        // then
+        assert(aria.hidden == true)
+        assert(aria.disabled == false)
+        assert(aria.expanded == true)
+        assert(aria.selected == false)
+    }
+
+    @Test
+    fun `should read boolean aria attributes with non-ASCII case variant as null`() {
+        // given
+        val button = nodes.button()
+        // LATIN SMALL LETTER LONG S, which Unicode case folding maps to s
+        button.setAttribute("aria-hidden", "fal\u017Fe")
+        // FULLWIDTH LATIN CAPITAL LETTERS
+        button.setAttribute("aria-disabled", "\uFF34\uFF32\uFF35\uFF25")
+        // LATIN SMALL LETTER U WITH DIAERESIS
+        button.setAttribute("aria-expanded", "tr\u00FCe")
+        // COMBINING DOT ABOVE after a plain ASCII token
+        button.setAttribute("aria-selected", "true\u0307")
+
+        // when
+        val aria = button.aria
+
+        // then
+        assert(aria.hidden == null)
+        assert(aria.disabled == null)
+        assert(aria.expanded == null)
+        assert(aria.selected == null)
+    }
+
+    @Test
+    fun `should read boolean aria attributes padded with whitespace as null`() {
+        // given
+        val button = nodes.button()
+        button.setAttribute("aria-hidden", " true ")
+        button.setAttribute("aria-disabled", "false ")
+        button.setAttribute("aria-expanded", "\ttrue")
+        button.setAttribute("aria-selected", "false\n")
+
+        // when
+        val aria = button.aria
+
+        // then
+        assert(aria.hidden == null)
+        assert(aria.disabled == null)
+        assert(aria.expanded == null)
+        assert(aria.selected == null)
+    }
+
+    @Test
+    fun `should read boolean aria attributes with other value as null`() {
+        // given
+        val button = nodes.button()
+        button.setAttribute("aria-hidden", "mixed")
+        button.setAttribute("aria-disabled", "truee")
         button.setAttribute("aria-expanded", "yes")
         button.setAttribute("aria-selected", "1")
 
