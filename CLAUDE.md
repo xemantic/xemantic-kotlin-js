@@ -106,6 +106,16 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   with the earlier non-inline tag functions the same change made a consumer 17% bigger.
   Measured against the regular class: a small DSL-only app 14% smaller on ES2015 and later (5% on ES5), the xemantic-ui demo 0.3%.
 
+- `appendElement` creates with `createElement` of the owner document, with one correction ([#37](https://github.com/xemantic/xemantic-kotlin-js/issues/37)):
+  the inert document owning template contents is marked as an HTML document only when the template's document is one,
+  so for an XHTML document it is a plain XML document, whose `createElement` yields an element in no namespace.
+  The template's own document is out of reach from the content (a fragment does not expose its host),
+  hence the detour: only when the created element has no namespace (never in an HTML / XHTML document, which pay one property read),
+  the document is probed (`isTemplateContentsOwner`) and the element recreated with `createElementNS`.
+  Do not "simplify" it by creating the element with the template's document and letting `appendChild` adopt it:
+  in a live HTML document that would run custom element constructors for nodes of an inert template.
+  The probe cannot tell the inert document of an XHTML document from that of any other XML document, so both get HTML elements.
+
 - Every function running a builder block declares `contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }`, so that a `val` can be initialized in the block —
   a new tag function needs it too, as do the non-inline helpers the block is passed through (`appendElement`).
   The contract is front-end only: the generated JS is byte-identical with and without it, so it is no optimization.

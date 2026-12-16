@@ -756,6 +756,182 @@ class DomDslTest {
 
     // endregion
 
+    // region Template content outside an HTML document: HTML elements nevertheless (#37)
+
+    @Test
+    fun `should append HTML elements to the template content of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+        // the premise of the issue: the document owning the content is a plain XML document,
+        // unlike the XHTML document of the template itself
+        assert(doc.createElement("div").namespaceURI == HTML_NAMESPACE)
+        assert(template.content.ownerDocument !== doc)
+        assert(template.content.ownerDocument!!.createElement("div").namespaceURI == null)
+
+        // when
+        template.content + {
+            div("outer") {
+                span {
+                    +"x"
+                }
+            }
+        }
+
+        // then
+        val div = template.content.firstChild.unsafeCast<Element>()
+        val span = div.firstChild.unsafeCast<Element>()
+        assert(div.namespaceURI == HTML_NAMESPACE)
+        assert(div.localName == "div")
+        assert(div.className == "outer")
+        assert(span.namespaceURI == HTML_NAMESPACE)
+        assert(span.localName == "span")
+        assert(span.textContent == "x")
+        assert(div.ownerDocument === template.content.ownerDocument)
+        assert(span.ownerDocument === template.content.ownerDocument)
+    }
+
+    @Test
+    fun `should replace the template content of an XHTML document with HTML elements`() {
+        // given
+        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+        template.content.appendChild(doc.createElement("p"))
+
+        // when
+        template.content {
+            "my-row"("row", "first") {
+                td()
+            }
+        }
+
+        // then
+        assert(template.content.childNodes.length == 1)
+        val row = template.content.firstChild.unsafeCast<Element>()
+        assert(row.namespaceURI == HTML_NAMESPACE)
+        assert(row.localName == "my-row")
+        assert(row.className == "row")
+        assert(row.id == "first")
+        assert(row.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
+    }
+
+    @Test
+    fun `should keep the case of an element name in the template content of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template.content + {
+            "DIV" {}
+        }
+        doc.documentElement!! + {
+            "DIV" {}
+        }
+
+        // then
+        val inContent = template.content.firstChild.unsafeCast<Element>()
+        val inDocument = doc.documentElement!!.firstChild.unsafeCast<Element>()
+        assert(inContent.namespaceURI == inDocument.namespaceURI)
+        assert(inContent.localName == "DIV")
+        assert(inDocument.localName == "DIV")
+    }
+
+    @Test
+    fun `should build namespaced elements into the template content of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template.content + {
+            svg {
+                g("group")
+            }
+        }
+
+        // then
+        val svg = template.content.firstChild.unsafeCast<Element>()
+        assert(svg.namespaceURI == "http://www.w3.org/2000/svg")
+        assert(svg.firstChild.unsafeCast<Element>().namespaceURI == "http://www.w3.org/2000/svg")
+    }
+
+    @Test
+    fun `should not change the elements of template content in an HTML document`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        val template = doc.createElement("template").unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template.content + {
+            "DIV" {
+                span()
+            }
+        }
+
+        // then
+        val div = template.content.firstChild.unsafeCast<Element>()
+        assert(div.namespaceURI == HTML_NAMESPACE)
+        assert(div.localName == "div") // lowercased by createElement of an HTML document
+        assert(div.tagName == "DIV")
+        assert(div.ownerDocument === template.content.ownerDocument)
+        assert(div.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
+    }
+
+    @Test
+    fun `should keep building elements in no namespace in an XML document`() {
+        // given
+        val doc = document.implementation.createDocument(
+            namespace = null, qualifiedName = "root", doctype = null
+        )
+        val fragment = doc.createDocumentFragment()
+
+        // when
+        doc.documentElement!! + {
+            "item" {
+                "name" {}
+            }
+        }
+        fragment + {
+            "item" {}
+        }
+
+        // then
+        val item = doc.documentElement!!.firstChild.unsafeCast<Element>()
+        assert(item.namespaceURI == null)
+        assert(item.firstChild.unsafeCast<Element>().namespaceURI == null)
+        assert(fragment.firstChild.unsafeCast<Element>().namespaceURI == null)
+    }
+
+    @Test
+    fun `should build HTML elements into the template content of an XML document`() {
+        // given
+        val doc = document.implementation.createDocument(
+            namespace = null, qualifiedName = "root", doctype = null
+        )
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template.content + {
+            div()
+        }
+
+        // then
+        assert(template.content.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
+    }
+
+    // endregion
+
     // region Contracts: a block is called in place, exactly once
 
     @Test
@@ -832,3 +1008,5 @@ class DomDslTest {
     // endregion
 
 }
+
+private const val HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"

@@ -29,7 +29,10 @@ import com.xemantic.kotlin.test.sameAsHtml
 import com.xemantic.kotlin.test.should
 import com.xemantic.markanywhere.js.toSemanticEvents
 import com.xemantic.markanywhere.render.renderHtml
+import kotlinx.browser.document
 import kotlinx.coroutines.test.runTest
+import org.w3c.dom.Element
+import org.w3c.dom.HTMLTemplateElement
 import kotlin.test.Test
 
 class HtmlElementsTest {
@@ -1081,6 +1084,86 @@ class HtmlElementsTest {
               </td>
             </tr>
         """.trimIndent()
+    }
+
+    @Test
+    fun `should build HTML elements into the content of a template of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(
+            "http://www.w3.org/1999/xhtml", "html", null
+        )
+
+        // when
+        doc.documentElement!! + {
+            template(id = "row-template") {
+                tr {
+                    td("name")
+                }
+            }
+        }
+
+        // then
+        val template = doc.documentElement!!.firstChild.unsafeCast<HTMLTemplateElement>()
+        val tr = template.content.firstChild.unsafeCast<Element>()
+        val td = tr.firstChild.unsafeCast<Element>()
+        assert(template.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(template.id == "row-template")
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+        assert(tr.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(tr.localName == "tr")
+        assert(td.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(td.className == "name")
+    }
+
+    @Test
+    fun `should build a template nested in the content of a template of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(
+            "http://www.w3.org/1999/xhtml", "html", null
+        )
+
+        // when
+        doc.documentElement!! + {
+            template {
+                template(id = "inner") {
+                    p()
+                }
+            }
+        }
+
+        // then
+        val outer = doc.documentElement!!.firstChild.unsafeCast<HTMLTemplateElement>()
+        val inner = outer.content.firstChild.unsafeCast<HTMLTemplateElement>()
+        assert(inner.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(inner.id == "inner")
+        assert(inner.childNodes.length == 0)
+        assert(inner.content.childNodes.length == 1)
+        assert(inner.content.firstChild.unsafeCast<Element>().namespaceURI == "http://www.w3.org/1999/xhtml")
+    }
+
+    @Test
+    fun `should build HTML elements into the content of a template of an HTML document`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+
+        // when
+        doc.body!! + {
+            template {
+                template {
+                    p()
+                }
+            }
+        }
+
+        // then
+        val outer = doc.body!!.firstChild.unsafeCast<HTMLTemplateElement>()
+        val inner = outer.content.firstChild.unsafeCast<HTMLTemplateElement>()
+        val p = inner.content.firstChild.unsafeCast<Element>()
+        assert(inner.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(p.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(p.tagName == "P")
+        assert(p.ownerDocument === outer.content.ownerDocument)
     }
 
     @Test

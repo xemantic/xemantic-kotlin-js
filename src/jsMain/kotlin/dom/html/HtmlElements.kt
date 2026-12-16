@@ -1179,6 +1179,9 @@ public inline fun NodeBuilder<*>.dialog(
  * To build into an existing template, go through its content as well:
  * `template.content { … }` or `template.content + { … }`.
  *
+ * The content is built out of HTML elements also when the template is not in an HTML document
+ * (an XHTML one), although the inert document owning the content is a plain XML document then.
+ *
  * Note: unlike in the other element builders, the first positional parameter is the [id],
  * not the [klass], as an id is what a template is usually looked up by.
  *
