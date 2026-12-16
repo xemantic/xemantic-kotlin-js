@@ -17,10 +17,12 @@
 package com.xemantic.kotlin.js.collections
 
 import org.w3c.dom.ItemArrayLike
+import kotlin.contracts.contract
 
 public inline fun <T> ItemArrayLike<T>.forEach(
     crossinline action: (T) -> Unit
 ) {
+    contract { callsInPlace(action) }
     for (i in 0 until length) {
         val item = item(i)!!
         action(item)

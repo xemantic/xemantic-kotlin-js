@@ -141,4 +141,20 @@ class JsObjectsTest {
         assert(!obj.isNullOrEmpty())
     }
 
+    @Test
+    fun `should smart cast a JsObject which is not isNullOrEmpty to non-null`() {
+        // given
+        @Suppress("RedundantNullableReturnType")
+        val obj: JsObject? = JsObject()
+        obj!!["foo"] = 1
+        @Suppress("RedundantNullableReturnType")
+        val nullable: JsObject? = obj
+
+        // when
+        val empty = if (!nullable.isNullOrEmpty()) nullable.isEmpty() else true
+
+        // then
+        assert(!empty)
+    }
+
 }

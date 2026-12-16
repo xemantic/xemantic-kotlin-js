@@ -99,4 +99,27 @@ class ItemArrayLikesTest {
         assert(values[0] == "only")
     }
 
+    @Test
+    fun `should keep the smart cast of a variable reassigned after forEach in its action`() {
+        // given
+        val element = nodes.div {
+            node["id"] = "test"
+            node["data-value"] = "bar"
+        }
+        var prefix: String? = "attr-"
+
+        // when
+        var length = 0
+        if (prefix != null) {
+            element.attributes.forEach { attr ->
+                length += prefix.length + attr.name.length
+            }
+        }
+        prefix = element.getAttribute("missing")
+
+        // then
+        assert(prefix == null)
+        assert(length == "attr-id".length + "attr-data-value".length)
+    }
+
 }

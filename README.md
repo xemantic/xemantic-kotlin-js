@@ -35,11 +35,11 @@ dependencies {
 }
 ```
 
-### Smaller bundles: compile the application to ES2015
+### Smaller bundles: the recommended application setup
 
 By default Kotlin/JS compiles to ES5, one CommonJS-style module per library.
 An application built with the DOM DSL gets a much smaller production bundle
-when its `build.gradle.kts` asks for ES2015 instead:
+when its `build.gradle.kts` asks for modern JavaScript instead:
 
 ```kotlin
 kotlin {
@@ -47,27 +47,49 @@ kotlin {
         browser()
         binaries.executable()
         compilerOptions {
-            target = "es2015"
+            target = "es2020"
+            freeCompilerArgs.add("-Xir-generate-inline-anonymous-functions")
         }
     }
 }
 ```
 
-The compiler then emits ES modules, classes and arrow functions,
-so webpack can minify across the module boundaries,
-for example inlining an element builder into the place where it is called.
-The setting belongs to the application, not to this library:
+The settings belong to the application, not to this library:
 the JavaScript of all its dependencies is generated when the executable is linked.
 
-Measured on production bundles made by `jsBrowserProductionWebpack`:
+Starting with ES2015 the compiler emits ES modules, classes and arrow functions,
+so webpack can minify across the module boundaries,
+for example inlining an element builder into the place where it is called,
+or erasing a builder which is a value class, like `aria` and `dataset`.
+This is the big step, measured on production bundles made by `jsBrowserProductionWebpack`:
 
 | Application                                            | ES5 (default)      | ES2015             |
 |--------------------------------------------------------|--------------------|--------------------|
 | a login form and a toolbar made with the DSL           | 7.6 kB (2.6 kB gz) | 5.9 kB (2.1 kB gz) |
 | the [xemantic-ui](https://github.com/xemantic/xemantic-ui) demo, with coroutines and a Markdown parser | 659 kB (168 kB gz) | 441 kB (136 kB gz) |
 
-The experimental `-Xir-generate-inline-anonymous-functions` compiler argument was measured as well:
-it saved another 0.4% of the gzipped size of the bigger application, which is not worth an experimental flag.
+The two other settings add to it, measured against ES2015 with the current version of the library:
+
+| Setting                                                 | A small DSL-only application | The xemantic-ui demo |
+|---------------------------------------------------------|------------------------------|----------------------|
+| `target = "es2020"`                                     | no change                    | 1.2% smaller (0.9% gz) |
+| `-Xir-generate-inline-anonymous-functions`              | 2.1% smaller (2.2% gz)       | 0.6% smaller (0.5% gz) |
+| both                                                    | 2.1% smaller (2.2% gz)       | 1.8% smaller (1.4% gz) |
+
+- With `es2020` a `Long` is compiled to a native `bigint` instead of an object of the standard library
+  (the same as the `-Xes-long-as-bigint` compiler argument),
+  so it only pays off in an application using `Long`, for example through coroutines or time.
+  It also changes what JavaScript code sees when it is handed a `Long`.
+- `-Xir-generate-inline-anonymous-functions` is experimental.
+  A lambda stays where it is passed, instead of becoming a named function of the module,
+  and every block of the DSL is such a lambda.
+
+An application which has to stay on ES5 gets most of the cross-module minification back
+with `kotlin.js.ir.output.granularity=whole-program` in its `gradle.properties`,
+which makes the compiler emit a single module:
+the small application above got 14% smaller (11% gzipped).
+With ES2015 and later it is not worth it:
+the small application got 3% bigger, and the demo 0.5% smaller gzipped only.
 
 > [!NOTE]
 > An ES module has no `require`.
@@ -337,6 +359,24 @@ fun loginView(viewModel: LoginViewModel) = nodes.form("app-login") {
 ```
 
 The view function returns a DOM node that can be appended to the document. ViewModel `StateFlow`s are collected with `onEach { ... }.launchIn(viewModel.scope)` to reactively update DOM properties like `disabled` and `hidden`.
+
+Every builder block is called in place, exactly once, which the compiler knows through a Kotlin contract.
+A `val` can therefore be initialized inside a block,
+for example to hand one element to the event handler of another, without `lateinit var`:
+
+```kotlin
+val username: HTMLInputElement
+nodes.form {
+    username = input(name = "username", type = "text")
+    button(type = "submit") {
+        onClick { viewModel.onUsernameChanged(username.value) }
+        +"Submit"
+    }
+}
+```
+
+This holds for the tag functions, `element`, `attributes { }` and `node { }` (`invoke`),
+but not for `node + { }`, as Kotlin does not allow a contract for the `plus` operator.
 
 ## Development
 

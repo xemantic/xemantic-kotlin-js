@@ -16,6 +16,8 @@
 
 package com.xemantic.kotlin.js
 
+import kotlin.contracts.contract
+
 public external interface JsObject
 
 @Suppress("NOTHING_TO_INLINE")
@@ -39,4 +41,9 @@ public inline fun JsObject.isEmpty(): Boolean =
 public inline fun JsObject.isNotEmpty(): Boolean = !isEmpty()
 
 @Suppress("NOTHING_TO_INLINE")
-public inline fun JsObject?.isNullOrEmpty(): Boolean = this == null || isEmpty()
+public inline fun JsObject?.isNullOrEmpty(): Boolean {
+    contract {
+        returns(false) implies (this@isNullOrEmpty != null)
+    }
+    return this == null || isEmpty()
+}

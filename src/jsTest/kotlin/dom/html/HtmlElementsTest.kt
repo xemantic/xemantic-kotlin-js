@@ -16,6 +16,9 @@
 
 package com.xemantic.kotlin.js.dom.html
 
+import com.xemantic.kotlin.js.dom.aria.aria
+import com.xemantic.kotlin.js.dom.aria.hidden
+import com.xemantic.kotlin.js.dom.dataset
 import com.xemantic.kotlin.js.dom.element.set
 import com.xemantic.kotlin.js.dom.invoke
 import com.xemantic.kotlin.js.dom.nodes
@@ -1106,11 +1109,11 @@ class HtmlElementsTest {
         }
 
         // when
-        template + {
+        template.content + {
             tr()
         }
         val appended = template.content.childNodes.length
-        template {
+        template.content {
             p()
         }
 
@@ -1120,6 +1123,48 @@ class HtmlElementsTest {
         assert(template.childNodes.length == 0)
         assert(template.content.childNodes.length == 1)
         assert(template.content.firstChild?.nodeName == "P")
+    }
+
+    @Test
+    fun `should set the class of a template element`() {
+        // when
+        val template = nodes.template(id = "row-template", klass = "row") {
+            tr()
+        }
+
+        // then
+        assert(template.id == "row-template")
+        assert(template.className == "row")
+        assert(template.content.childNodes.length == 1)
+    }
+
+    @Test
+    fun `should take the first positional parameter of template as its id`() {
+        // when
+        val template = nodes.template("row-template") {
+            tr()
+        }
+
+        // then
+        assert(template.id == "row-template")
+        assert(template.className == "")
+    }
+
+    @Test
+    fun `should configure the template element itself with plus`() {
+        // when
+        val template = nodes.template(id = "row-template") {
+            tr()
+        } + {
+            dataset["kind"] = "row"
+            aria.hidden = true
+        }
+
+        // then
+        assert(template.getAttribute("data-kind") == "row")
+        assert(template.getAttribute("aria-hidden") == "true")
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
     }
 
     @Test
