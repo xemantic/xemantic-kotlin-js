@@ -97,12 +97,13 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   The doctype is detached with everything else and put back only after the block (`restoreDoctype`), not left in place —
   a kept doctype makes `+doctype` in the block throw `HierarchyRequestError` (one doctype per document, and none may be appended after the root element).
 
-- The block of `attributes { }` has the element as its receiver, typed `(@DomDsl T).() -> Unit`:
-  the `@DslMarker` on the type usage is what keeps the enclosing builders out of the block,
-  so a builder call there (`onClick { }`, `+"text"`, a tag function) is a compile error instead of silently acting on the enclosing builder ([#34](https://github.com/xemantic/xemantic-kotlin-js/issues/34)).
+- The `@DomDsl` on the receiver type of the `attributes { }` block (`(@DomDsl T).() -> Unit`) is a deliberate restriction, not a bug fix ([#34](https://github.com/xemantic/xemantic-kotlin-js/issues/34)):
+  without it a builder call in the block acted on the builder of the very element being configured, the right target.
   It costs nothing at runtime — no scope object, and the ABI dump does not change —
-  so do not replace it with a wrapper class, and keep `AnnotationTarget.TYPE` on `DomDsl`.
-  No test can guard it, as "must not compile" is not expressible here: after touching it, check by hand that such a call is rejected.
+  so do not replace it with a wrapper class.
+  `DomDsl` lists Kotlin's default annotation targets plus `AnnotationTarget.TYPE`: `TYPE` is what allows the type usage,
+  and the rest keeps a consumer's `@DomDsl fun …` compiling, which a narrower `@Target` breaks.
+  No test can guard either, as "must not compile" is not expressible here: after touching them, check with a scratch snippet.
 
 - `NodeBuilder` is a `value class`, so it must stay stateless: its only field is the `node`.
   Two features were removed to get there, and should not come back as builder state:

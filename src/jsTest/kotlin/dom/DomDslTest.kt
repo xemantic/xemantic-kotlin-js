@@ -844,11 +844,10 @@ class DomDslTest {
     }
 
     @Test
-    fun `should reach the element and not the builder in the attributes block`() {
+    fun `should set the properties of the element in the attributes block`() {
         // when
         val input = nodes.input {
             attributes {
-                // the properties and extensions of the element
                 required = true
                 className = "name"
                 style.color = "red"

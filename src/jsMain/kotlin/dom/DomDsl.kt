@@ -30,9 +30,23 @@ import kotlin.contracts.contract
  *
  * Besides the builder classes, it marks a type usage: the receiver of the
  * [NodeBuilder.attributes] block is a `@DomDsl` element, which is not a builder.
+ *
+ * The targets are the ones of an annotation without a [Target], with [AnnotationTarget.TYPE] added,
+ * so that it stays applicable wherever it was before, e.g. to a function.
  */
 @DslMarker
-@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
+@Target(
+    AnnotationTarget.CLASS,
+    AnnotationTarget.PROPERTY,
+    AnnotationTarget.FIELD,
+    AnnotationTarget.LOCAL_VARIABLE,
+    AnnotationTarget.VALUE_PARAMETER,
+    AnnotationTarget.CONSTRUCTOR,
+    AnnotationTarget.FUNCTION,
+    AnnotationTarget.PROPERTY_GETTER,
+    AnnotationTarget.PROPERTY_SETTER,
+    AnnotationTarget.TYPE
+)
 public annotation class DomDsl
 
 public val nodes: NodeBuilder<DocumentFragment> get() = NodeBuilder(
@@ -214,11 +228,12 @@ public value class NodeBuilder<T : Node>(
      * Configures the [node] itself: the [block] has the element being built as its receiver,
      * so that its native properties can be set directly, e.g. `required = true`.
      *
-     * The block is not a builder scope.
-     * A builder call made there, like `onClick { }`, `+"text"` or a tag function,
-     * does not compile, as it would act on the enclosing builder instead of the element.
-     * Make such a call outside of the block,
-     * or qualify it if an enclosing builder is the intended one, e.g. `this@div.span { }`.
+     * The block is not a builder scope: it is for the properties of the element only,
+     * and the builder calls, like `onClick { }`, `+"text"` or a tag function,
+     * belong in the surrounding builder block.
+     * The receiver is marked with [DomDsl], so that mixing them does not compile.
+     * Without the marker such a call would resolve to the builder of this very element.
+     * A builder can still be reached when qualified, e.g. `this@input.onClick { }` or `this@div.span { }`.
      */
     public inline fun attributes(
         crossinline block: (@DomDsl T).() -> Unit
