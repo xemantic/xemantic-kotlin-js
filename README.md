@@ -63,18 +63,18 @@ for example inlining an element builder into the place where it is called,
 or erasing a builder which is a value class, like `aria` and `dataset`.
 This is the big step, measured on production bundles made by `jsBrowserProductionWebpack`:
 
-| Application                                            | ES5 (default)      | ES2015             |
-|--------------------------------------------------------|--------------------|--------------------|
-| a login form and a toolbar made with the DSL           | 7.6 kB (2.6 kB gz) | 5.9 kB (2.1 kB gz) |
-| the [xemantic-ui](https://github.com/xemantic/xemantic-ui) demo, with coroutines and a Markdown parser | 659 kB (168 kB gz) | 441 kB (136 kB gz) |
+| Application                                            | ES5 (default)      | ES2015             | Recommended setup  |
+|--------------------------------------------------------|--------------------|--------------------|--------------------|
+| a login form and a toolbar made with the DSL           | 6.5 kB (2.3 kB gz) | 3.9 kB (1.6 kB gz) | 3.8 kB (1.5 kB gz) |
+| the [xemantic-ui](https://github.com/xemantic/xemantic-ui) demo, with coroutines and a Markdown parser | 657 kB (169 kB gz) | 425 kB (134 kB gz) | 418 kB (132 kB gz) |
 
-The two other settings add to it, measured against ES2015 with the current version of the library:
+The two other settings of the recommended setup add to it, measured against ES2015:
 
-| Setting                                                 | A small DSL-only application | The xemantic-ui demo |
-|---------------------------------------------------------|------------------------------|----------------------|
-| `target = "es2020"`                                     | no change                    | 1.2% smaller (0.9% gz) |
-| `-Xir-generate-inline-anonymous-functions`              | 2.1% smaller (2.2% gz)       | 0.6% smaller (0.5% gz) |
-| both                                                    | 2.1% smaller (2.2% gz)       | 1.8% smaller (1.4% gz) |
+| Setting                                                 | The login form and toolbar | The xemantic-ui demo   |
+|---------------------------------------------------------|----------------------------|------------------------|
+| `target = "es2020"`                                     | no change                  | 1.2% smaller (0.9% gz) |
+| `-Xir-generate-inline-anonymous-functions`              | 2.4% smaller (2.5% gz)     | 0.6% smaller (0.4% gz) |
+| both                                                    | 2.4% smaller (2.5% gz)     | 1.8% smaller (1.4% gz) |
 
 - With `es2020` a `Long` is compiled to a native `bigint` instead of an object of the standard library
   (the same as the `-Xes-long-as-bigint` compiler argument),
@@ -87,9 +87,9 @@ The two other settings add to it, measured against ES2015 with the current versi
 An application which has to stay on ES5 gets most of the cross-module minification back
 with `kotlin.js.ir.output.granularity=whole-program` in its `gradle.properties`,
 which makes the compiler emit a single module:
-the small application above got 14% smaller (11% gzipped).
+the login form and toolbar got 20% smaller (16% gzipped).
 With ES2015 and later it is not worth it:
-the small application got 3% bigger, and the demo 0.5% smaller gzipped only.
+the login form and toolbar got 3% bigger, and the demo 0.5% smaller gzipped only.
 
 > [!NOTE]
 > An ES module has no `require`.
