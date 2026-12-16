@@ -43,9 +43,20 @@ public inline var AriaBuilder.label: String?
  * Maps an ARIA `true` / `false` attribute value to a [Boolean],
  * and anything else (absent, `undefined`, empty, or any other token) to `null`,
  * so that reading authored markup never throws.
+ *
+ * The token is compared ASCII case-insensitively, as browsers do,
+ * so `TRUE` and `False` are recognized as well.
+ * Surrounding whitespace is not trimmed, as browsers do not trim it either,
+ * so ` true ` gives `null`.
+ *
+ * `lowercase()` is exact here only because of the letters involved:
+ * the sole non-ASCII characters lowercasing to an ASCII letter are
+ * the Kelvin sign (`k`) and the dotted capital I (`i`), and neither occurs in `true` / `false`.
+ * Neither `uppercase()` nor `equals(ignoreCase = true)` would do,
+ * as both match the long s in `fal\u017Fe`.
  */
 @PublishedApi
-internal fun String?.toAriaBoolean(): Boolean? = when (this) {
+internal fun String?.toAriaBoolean(): Boolean? = when (this?.lowercase()) {
     "true" -> true
     "false" -> false
     else -> null
