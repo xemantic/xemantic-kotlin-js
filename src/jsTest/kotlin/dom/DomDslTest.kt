@@ -21,6 +21,7 @@ import org.w3c.dom.HTMLButtonElement
 import com.xemantic.kotlin.js.dom.aria.aria
 import com.xemantic.kotlin.js.dom.aria.label
 import com.xemantic.kotlin.js.dom.aria.role
+import com.xemantic.kotlin.js.dom.event.onClick
 import com.xemantic.kotlin.js.dom.html.*
 import com.xemantic.kotlin.js.dom.svg.g
 import com.xemantic.kotlin.js.dom.svg.svg
@@ -840,6 +841,53 @@ class DomDslTest {
         // then
         assert(first.className == "first")
         assert(element.firstElementChild === second)
+    }
+
+    @Test
+    fun `should reach the element and not the builder in the attributes block`() {
+        // when
+        val input = nodes.input {
+            attributes {
+                // the properties and extensions of the element
+                required = true
+                className = "name"
+                style.color = "red"
+                aria.label = "Name"
+            }
+        }
+
+        // then
+        assert(input.required)
+        assert(input.className == "name")
+        assert(input.style.color == "red")
+        assert(input.getAttribute("aria-label") == "Name")
+        assert(input.childNodes.length == 0)
+    }
+
+    @Test
+    fun `should reach an enclosing builder in the attributes block when qualified`() {
+        // given
+        var clicks = 0
+        val input: HTMLInputElement
+
+        // when
+        val div = nodes.div {
+            input = input {
+                attributes {
+                    this@input.onClick { clicks++ }
+                    this@div.span { +"before" }
+                }
+            }
+        }
+        input.click()
+
+        // then
+        assert(clicks == 1)
+        assert(div.childNodes.length == 2)
+        assert(div.firstElementChild?.tagName == "SPAN")
+        assert(div.firstElementChild?.textContent == "before")
+        assert(div.lastElementChild === input)
+        assert(input.childNodes.length == 0)
     }
 
     @Test

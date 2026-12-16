@@ -97,6 +97,13 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   The doctype is detached with everything else and put back only after the block (`restoreDoctype`), not left in place —
   a kept doctype makes `+doctype` in the block throw `HierarchyRequestError` (one doctype per document, and none may be appended after the root element).
 
+- The block of `attributes { }` has the element as its receiver, typed `(@DomDsl T).() -> Unit`:
+  the `@DslMarker` on the type usage is what keeps the enclosing builders out of the block,
+  so a builder call there (`onClick { }`, `+"text"`, a tag function) is a compile error instead of silently acting on the enclosing builder ([#34](https://github.com/xemantic/xemantic-kotlin-js/issues/34)).
+  It costs nothing at runtime — no scope object, and the ABI dump does not change —
+  so do not replace it with a wrapper class, and keep `AnnotationTarget.TYPE` on `DomDsl`.
+  No test can guard it, as "must not compile" is not expressible here: after touching it, check by hand that such a call is rejected.
+
 - `NodeBuilder` is a `value class`, so it must stay stateless: its only field is the `node`.
   Two features were removed to get there, and should not come back as builder state:
   consecutive `+"text"` are not merged (every string is a `Text` node of its own, streamed text is consolidated by its producer - [markanywhere#258](https://github.com/xemantic/markanywhere/issues/258)),

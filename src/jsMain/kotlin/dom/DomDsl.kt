@@ -24,7 +24,15 @@ import org.w3c.dom.css.CSSStyleDeclaration
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
+/**
+ * Marks the scopes of the DOM DSL, so that a member of an outer scope
+ * is not implicitly reachable from a nested one.
+ *
+ * Besides the builder classes, it marks a type usage: the receiver of the
+ * [NodeBuilder.attributes] block is a `@DomDsl` element, which is not a builder.
+ */
 @DslMarker
+@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
 public annotation class DomDsl
 
 public val nodes: NodeBuilder<DocumentFragment> get() = NodeBuilder(
@@ -202,8 +210,18 @@ public value class NodeBuilder<T : Node>(
         node.asDynamic().append(this)
     }
 
+    /**
+     * Configures the [node] itself: the [block] has the element being built as its receiver,
+     * so that its native properties can be set directly, e.g. `required = true`.
+     *
+     * The block is not a builder scope.
+     * A builder call made there, like `onClick { }`, `+"text"` or a tag function,
+     * does not compile, as it would act on the enclosing builder instead of the element.
+     * Make such a call outside of the block,
+     * or qualify it if an enclosing builder is the intended one, e.g. `this@div.span { }`.
+     */
     public inline fun attributes(
-        crossinline block: T.() -> Unit
+        crossinline block: (@DomDsl T).() -> Unit
     ) {
         contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
         node.block()
