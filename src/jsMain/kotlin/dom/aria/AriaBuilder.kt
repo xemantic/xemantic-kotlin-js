@@ -21,9 +21,8 @@ import com.xemantic.kotlin.js.dom.element.get
 import com.xemantic.kotlin.js.dom.element.set
 import org.w3c.dom.Element
 
-public class AriaBuilder(
-    @PublishedApi
-    internal val element: Element
+public value class AriaBuilder(
+    private val element: Element
 ) {
 
     public operator fun get(

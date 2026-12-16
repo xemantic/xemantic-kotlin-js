@@ -97,14 +97,46 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   The doctype is detached with everything else and put back only after the block (`restoreDoctype`), not left in place —
   a kept doctype makes `+doctype` in the block throw `HierarchyRequestError` (one doctype per document, and none may be appended after the root element).
 
-- The element builders (`element`, `elementNs`, the HTML/SVG tag functions, `String.unaryPlus`) are deliberately NOT `inline`:
-  inlining copied the whole creation logic to every call site,
-  making the minified JS of a consumer about 3x larger (and its gzip about 3x worse, since each copy gets unique local names).
-  Keep `inline` only for a helper whose body is a single trivial expression.
+- `NodeBuilder` is a `value class`, so it must stay stateless: its only field is the `node`.
+  Two features were removed to get there, and should not come back as builder state:
+  consecutive `+"text"` are not merged (every string is a `Text` node of its own, streamed text is consolidated by its producer - [markanywhere#258](https://github.com/xemantic/markanywhere/issues/258)),
+  and a `<template>` is not detected (`template { }` builds into its `content`, an existing one is built with `template.content { }`) -
+  the detection ran for every element built.
+  It pays off only because the thin inline wrappers never pass the builder through a function type, where a value class is boxed:
+  with the earlier non-inline tag functions the same change made a consumer 17% bigger.
+  Measured against the regular class: a small DSL-only app 14% smaller on ES2015 and later (5% on ES5), the xemantic-ui demo 0.3%.
+
+- Every function running a builder block declares `contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }`, so that a `val` can be initialized in the block —
+  a new tag function needs it too, as do the non-inline helpers the block is passed through (`appendElement`).
+  The contract is front-end only: the generated JS is byte-identical with and without it, so it is no optimization.
+  `plus` cannot have one (`Contracts are not allowed for operator plus`), unlike `invoke`.
+  A tag function must call its block in a lambda, `element("div", klass) { block() }`, not hand it over as `element("div", klass, block = block)`:
+  the compiler does not follow the block into the `element` member and warns `Leaked in-place lambda` and `Wrong invocation kind` (two or three warnings per function), while the generated JS is the same.
+- Do not add a top-level `val` with a non-`const` initializer to a file of the DSL, not even a shared empty lambda:
+  Kotlin/JS initializes such properties lazily, with a guard in the functions of the file, and a single one in `DomDsl.kt` made a small consumer bundle 780 B (17%) bigger.
+  Use a `const val`, a function, or a lambda literal inside a function instead.
+- Compiler warnings are printed only when a compile task actually runs — an up-to-date or cached task prints none,
+  so check a change for warnings with `./gradlew compileKotlinJs compileTestKotlinJs --rerun-tasks`.
+  `ExperimentalContracts` is opted into for the whole module in `build.gradle.kts`, an exception to the narrowest-scope rule, as some 185 functions need it;
+  it does not oblige the consumers, as a contract is not part of a signature.
+
+- The element builders (`element`, `elementNs`, `svgElement`, the HTML/SVG tag functions) are `inline`, but only as thin wrappers:
+  the creation logic must stay in the non-inline `appendElement` / `appendElementNs` / `appendSvgElement` helpers taking the bare element.
+  Inlining the creation logic itself copied it to every call site,
+  making the minified JS of a consumer about 3x larger (and its gzip about 3x worse, since each copy gets unique local names),
+  while fully non-inline tag functions cost one function with default-argument stubs per tag (a small DSL-only app measured 19% bigger, the xemantic-ui demo 0.2%).
+  Keep `inline` only for a helper whose body is a single trivial expression; `String.unaryPlus` stays non-inline.
   `AriaBuilder.get` / `set` are non-inline for the same reason (about 6-8% of a consumer bundle),
-  but two tempting follow-ups measured *worse* and should not be retried:
-  making the typed `AriaBuilder.label` / `hidden` / … properties non-inline (each becomes a function that outweighs its call sites),
-  and turning `AriaBuilder` into a `value class` (its constructor is not inlined across modules).
+  but a tempting follow-up measured *worse* and should not be retried:
+  making the typed `AriaBuilder.label` / `hidden` / … properties non-inline (each becomes a function that outweighs its call sites).
+  `AriaBuilder` as a `value class` depends on the consumer's target:
+  its constructor compiles to an identity function,
+  which the minifier erases in an ES2015 bundle (about 3% smaller, 1% gzipped, no allocation per `aria` access),
+  but cannot inline across the per-library modules of an ES5 bundle (about 0.6% bigger).
+  ES2015 or later is the setup the README recommends, so that is the one to optimize for.
+  Being a value class does not change the verdict on `get` / `set`: inlined again they measured 8% bigger,
+  as only a `set` of a string literal folds to a bare `setAttribute` — any other value drags the set-or-remove branch along.
+  `DataBuilder.get` / `set` stay inline, as their bodies are small enough that it makes no measurable difference.
 
 ## Anti-patterns to avoid
 

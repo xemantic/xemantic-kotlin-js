@@ -21,6 +21,8 @@ import kotlinx.browser.document
 import kotlinx.dom.clear
 import org.w3c.dom.*
 import org.w3c.dom.css.CSSStyleDeclaration
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @DslMarker
 public annotation class DomDsl
@@ -33,10 +35,9 @@ public val nodes: NodeBuilder<DocumentFragment> get() = NodeBuilder(
  * Replaces the contents of this node: removes all of its children,
  * then builds new ones with the [block].
  *
- * An HTML `<template>` element is built into its [HTMLTemplateElement.content],
- * which is also what gets cleared, like the `template { }` builder does,
- * while [NodeBuilder.node] stays the element itself,
- * so that properties and attributes set in the [block] still land on the `<template>`.
+ * The children of an HTML `<template>` element are not what it instantiates:
+ * build into its [HTMLTemplateElement.content] instead (`template.content { … }`),
+ * like the `template { }` builder does.
  *
  * A [Document] keeps its [DocumentType] child (`<!DOCTYPE html>`),
  * so that a rebuilt page does not fall back to quirks mode:
@@ -51,6 +52,7 @@ public val nodes: NodeBuilder<DocumentFragment> get() = NodeBuilder(
 public inline operator fun <T : Node> T.invoke(
     crossinline block: NodeBuilder<T>.() -> Unit
 ): T {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     val doctype = clearContents()
     try {
         NodeBuilder(this).block()
@@ -60,38 +62,11 @@ public inline operator fun <T : Node> T.invoke(
     return this
 }
 
-/** The value of `Node.ELEMENT_NODE`, inlined not to read the global `Node`. */
-private const val ELEMENT_NODE: Short = 1
-
 /** The value of `Node.DOCUMENT_NODE`, inlined not to read the global `Node`. */
 private const val DOCUMENT_NODE: Short = 9
 
-private const val HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
-
 /**
- * The node receiving the children built for this node:
- * the [HTMLTemplateElement.content] of an HTML `<template>` element,
- * otherwise the node itself.
- *
- * The template is recognized by its namespace and local name, which the DOM maps
- * to `HTMLTemplateElement` in every document, instead of an `instanceof` check
- * failing for an element of another realm (e.g. of an iframe);
- * an SVG or MathML element named `template` has no `content`, and is not one.
- */
-private val Node.contentOrSelf: Node
-    get() {
-        if (nodeType == ELEMENT_NODE) {
-            val element = unsafeCast<Element>()
-            if (element.localName == "template" && element.namespaceURI == HTML_NAMESPACE) {
-                return element.unsafeCast<HTMLTemplateElement>().content
-            }
-        }
-        return this
-    }
-
-/**
- * Removes all the children of this node,
- * or of its [HTMLTemplateElement.content] if it is an HTML `<template>` element.
+ * Removes all the children of this node.
  *
  * @return the removed [DocumentType] if this node is a [Document] having one,
  *   to be passed to [restoreDoctype].
@@ -103,7 +78,7 @@ internal fun Node.clearContents(): DocumentType? {
     } else {
         null
     }
-    contentOrSelf.clear()
+    clear()
     return doctype
 }
 
@@ -126,8 +101,8 @@ internal fun Node.restoreDoctype(doctype: DocumentType?) {
  * Appends the nodes built with the [block] to this node,
  * keeping its existing children.
  *
- * An HTML `<template>` element gets them appended to its [HTMLTemplateElement.content],
- * while properties and attributes set in the [block] land on the element itself - see [invoke].
+ * To append to what an HTML `<template>` element instantiates,
+ * use its [HTMLTemplateElement.content] (`template.content + { … }`) - see [invoke].
  */
 public inline operator fun <T : Node> T.plus(
     crossinline block: NodeBuilder<T>.() -> Unit
@@ -139,35 +114,26 @@ public inline operator fun <T : Node> T.plus(
 /**
  * Builds the children of the [node].
  *
- * The children of an HTML `<template>` element are built
- * into its [HTMLTemplateElement.content],
- * while the [node] is still the element itself,
- * e.g. for setting its properties and [attributes].
+ * A value class: the builder is the [node] itself at runtime, with nothing allocated for it,
+ * as long as it is not passed around as a value (e.g. stored, or given to a function type).
+ * It therefore cannot hold any state of its own.
  */
 @DomDsl
-public class NodeBuilder<T : Node>(
+public value class NodeBuilder<T : Node>(
     public val node: T
 ) {
-
-    /**
-     * The parent of the nodes built by this builder: the [node],
-     * or its [HTMLTemplateElement.content] if it is an HTML `<template>` element.
-     */
-    @PublishedApi
-    internal val container: Node = node.contentOrSelf
 
     /**
      * Replaces the contents of the [node]: removes all of its children,
      * then builds new ones with the [block].
      *
      * A [Document] keeps its [DocumentType] child (`<!DOCTYPE html>`),
-     * unless the [block] appends a doctype itself,
-     * and an HTML `<template>` element gets its [HTMLTemplateElement.content]
-     * replaced - see [Node.invoke].
+     * unless the [block] appends a doctype itself - see [Node.invoke].
      */
     public inline operator fun invoke(
         crossinline block: NodeBuilder<T>.() -> Unit
     ) {
+        contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
         val doctype = node.clearContents()
         try {
             block()
@@ -186,79 +152,60 @@ public class NodeBuilder<T : Node>(
         block()
     }
 
-    public operator fun String.invoke(
+    public inline operator fun String.invoke(
         klass: String? = null,
         id: String? = null,
-        block: NodeBuilder<Element>.() -> Unit = {}
-    ): Element = element(name = this, klass, id, block)
+        crossinline block: NodeBuilder<Element>.() -> Unit = {}
+    ): Element {
+        contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+        return element(name = this, klass, id, block)
+    }
 
-    public fun <E : Element> element(
+    public inline fun <E : Element> element(
         name: String,
         klass: String? = null,
         id: String? = null,
-        block: NodeBuilder<E>.() -> Unit = {}
+        crossinline block: NodeBuilder<E>.() -> Unit = {}
     ): E {
-        val element = container.ownerOrSelfDocument.createElement(name).unsafeCast<E>()
-        if (klass != null) {
-            element.className = klass
+        contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+        return node.appendElement(name, klass, id) {
+            NodeBuilder(it).block()
         }
-        if (id != null) {
-            element.id = id
-        }
-        NodeBuilder(element).block()
-        container.appendChild(element)
-        return element
     }
 
-    public fun <T : Element> elementNs(
+    public inline fun <T : Element> elementNs(
         namespace: String,
         name: String,
         klass: String? = null,
         id: String? = null,
-        block: NodeBuilder<T>.() -> Unit = {}
+        crossinline block: NodeBuilder<T>.() -> Unit = {}
     ): T {
-
-        val element = container.ownerOrSelfDocument.createElementNS(
-            namespace, name
-        ).unsafeCast<T>()
-
-        if (klass != null) {
-            element["class"] = klass
+        contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+        return node.appendElementNs(namespace, name, klass, id) {
+            NodeBuilder(it).block()
         }
-        if (id != null) {
-            element.id = id
-        }
-
-        NodeBuilder(element).block()
-        container.appendChild(element)
-        return element
     }
 
     @Suppress("NOTHING_TO_INLINE")
     public inline operator fun Node.unaryPlus() {
-        container.appendChild(this)
+        node.appendChild(this)
     }
 
     /**
-     * The last [Text] node created by this builder; consecutive strings are merged
-     * into it, but never into a [Text] node owned by the caller.
+     * Appends this string as a new [Text] node.
+     *
+     * Every string gets a node of its own: consecutive strings are not merged,
+     * as the builder cannot tell a [Text] node it created from one owned by the caller.
      */
-    private var lastText: Text? = null
-
     public operator fun String.unaryPlus() {
-        val text = lastText
-        if (text != null && text === container.lastChild) {
-            text.appendData(this)
-        } else {
-            val created = container.ownerOrSelfDocument.createTextNode(this)
-            container.appendChild(created)
-            lastText = created
-        }
+        // ParentNode.append creates the Text node in the document of the node
+        node.asDynamic().append(this)
     }
 
     public inline fun attributes(
         crossinline block: T.() -> Unit
     ) {
+        contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
         node.block()
     }
 
@@ -271,11 +218,61 @@ public class NodeBuilder<T : Node>(
 private val Node.ownerOrSelfDocument: Document
     get() = ownerDocument ?: unsafeCast<Document>()
 
+/**
+ * Creates the `name` element, runs the [block] on it, then appends it to this node.
+ *
+ * All the creation logic lives here, out of the inline element builders,
+ * which only wrap the bare element into a [NodeBuilder] at the call site.
+ */
+@PublishedApi
+internal fun <E : Element> Node.appendElement(
+    name: String,
+    klass: String?,
+    id: String?,
+    block: (E) -> Unit
+): E {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+    val element = ownerOrSelfDocument.createElement(name).unsafeCast<E>()
+    if (klass != null) {
+        element.className = klass
+    }
+    if (id != null) {
+        element.id = id
+    }
+    block(element)
+    appendChild(element)
+    return element
+}
+
+/** The [appendElement] of an element in the [namespace]. */
+@PublishedApi
+internal fun <E : Element> Node.appendElementNs(
+    namespace: String,
+    name: String,
+    klass: String?,
+    id: String?,
+    block: (E) -> Unit
+): E {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+    val element = ownerOrSelfDocument.createElementNS(
+        namespace, name
+    ).unsafeCast<E>()
+    if (klass != null) {
+        element["class"] = klass
+    }
+    if (id != null) {
+        element.id = id
+    }
+    block(element)
+    appendChild(element)
+    return element
+}
+
 public inline val <T: HTMLElement> NodeBuilder<T>.dataset: DataBuilder get() = DataBuilder(
     element = node
 )
 
-public class DataBuilder(
+public value class DataBuilder(
     @PublishedApi
     internal val element: HTMLElement
 ) {
@@ -293,7 +290,7 @@ public class DataBuilder(
         if (value != null) {
             element.dataset[name] = value
         } else {
-            @Suppress("UnusedVariable", "unused")
+            @Suppress("UNUSED_VARIABLE", "unused")
             val dataset = element.dataset
             js("delete dataset[name]")
         }

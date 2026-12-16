@@ -277,7 +277,7 @@ class EnabledTest {
     @Test
     fun `should default option to enabled`() {
         // given
-        lateinit var element: HTMLOptionElement
+        val element: HTMLOptionElement
         nodes.select {
             element = option(value = "a")
         }
@@ -290,7 +290,7 @@ class EnabledTest {
     @Test
     fun `should disable option via enabled setter`() {
         // given
-        lateinit var element: HTMLOptionElement
+        val element: HTMLOptionElement
         nodes.select {
             element = option(value = "a") {
                 enabled = false
@@ -305,7 +305,7 @@ class EnabledTest {
     @Test
     fun `should disable option via direct enabled setter`() {
         // given
-        lateinit var element: HTMLOptionElement
+        val element: HTMLOptionElement
         nodes.select {
             element = option(value = "a")
         }
@@ -321,7 +321,7 @@ class EnabledTest {
     @Test
     fun `should reenable disabled option via enabled setter`() {
         // given
-        lateinit var element: HTMLOptionElement
+        val element: HTMLOptionElement
         nodes.select {
             element = option(value = "a") {
                 enabled = false
@@ -339,7 +339,7 @@ class EnabledTest {
     @Test
     fun `should default optgroup to enabled`() {
         // given
-        lateinit var element: HTMLOptGroupElement
+        val element: HTMLOptGroupElement
         nodes.select {
             element = optgroup(label = "group")
         }
@@ -352,7 +352,7 @@ class EnabledTest {
     @Test
     fun `should disable optgroup via enabled setter`() {
         // given
-        lateinit var element: HTMLOptGroupElement
+        val element: HTMLOptGroupElement
         nodes.select {
             element = optgroup(label = "group") {
                 enabled = false
@@ -367,7 +367,7 @@ class EnabledTest {
     @Test
     fun `should disable optgroup via direct enabled setter`() {
         // given
-        lateinit var element: HTMLOptGroupElement
+        val element: HTMLOptGroupElement
         nodes.select {
             element = optgroup(label = "group")
         }
@@ -383,7 +383,7 @@ class EnabledTest {
     @Test
     fun `should reenable disabled optgroup via enabled setter`() {
         // given
-        lateinit var element: HTMLOptGroupElement
+        val element: HTMLOptGroupElement
         nodes.select {
             element = optgroup(label = "group") {
                 enabled = false

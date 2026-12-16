@@ -16,6 +16,7 @@
 
 package com.xemantic.kotlin.js.collections
 
+import kotlinx.browser.document
 import com.xemantic.kotlin.test.assert
 import kotlin.test.Test
 
@@ -249,6 +250,26 @@ class JsArraysTest {
 
         // then
         assert(array.isNotEmpty())
+    }
+
+    @Test
+    fun `should keep the smart cast of a variable reassigned after map in its block`() {
+        // given
+        val array = jsArrayOf("a", "bc")
+        var prefix: String? = "item-"
+
+        // when
+        val lengths = if (prefix != null) {
+            array.map { prefix.length + it.length }
+        } else {
+            jsArrayOf()
+        }
+        prefix = document.documentElement?.getAttribute("missing")
+
+        // then
+        assert(prefix == null)
+        assert(lengths[0] == 6)
+        assert(lengths[1] == 7)
     }
 
 }

@@ -16,6 +16,7 @@
 
 package com.xemantic.kotlin.js.collections
 
+import kotlin.contracts.contract
 import kotlin.js.collections.JsArray
 
 @Suppress("NOTHING_TO_INLINE")
@@ -31,10 +32,15 @@ public fun <T> jsArrayOf(
 
 public inline val JsArray<*>.length: Int get() = asDynamic().length
 
+// the compiler cannot see into the JS `map`, which does call the block in place
+@Suppress("LEAKED_IN_PLACE_LAMBDA")
 public inline fun <T, R> JsArray<T>.map(
     crossinline block: (T) -> R
-): JsArray<R> = asDynamic().map {
-    value -> block(value)
+): JsArray<R> {
+    contract { callsInPlace(block) }
+    return asDynamic().map {
+        value -> block(value)
+    }
 }
 
 @Suppress("NOTHING_TO_INLINE")

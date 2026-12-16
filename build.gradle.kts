@@ -69,7 +69,9 @@ kotlin {
         extraWarnings = true
         progressiveMode = true
         optIn.addAll(
-            "kotlin.js.ExperimentalJsCollectionsApi"
+            "kotlin.js.ExperimentalJsCollectionsApi",
+            // every builder function declares a contract: opting in here does not oblige the consumers
+            "kotlin.contracts.ExperimentalContracts"
         )
     }
 
