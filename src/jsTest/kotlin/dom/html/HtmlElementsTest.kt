@@ -17,7 +17,10 @@
 package com.xemantic.kotlin.js.dom.html
 
 import com.xemantic.kotlin.js.dom.element.set
+import com.xemantic.kotlin.js.dom.invoke
 import com.xemantic.kotlin.js.dom.nodes
+import com.xemantic.kotlin.js.dom.plus
+import com.xemantic.kotlin.test.assert
 import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.sameAsHtml
 import com.xemantic.kotlin.test.should
@@ -1093,6 +1096,30 @@ class HtmlElementsTest {
             have(firstChild?.nodeName == "TR")
             have(firstChild?.firstChild?.nodeName == "TD")
         }
+    }
+
+    @Test
+    fun `should rebuild the content of a template created with the template builder`() {
+        // given
+        val template = nodes.template(id = "row-template") {
+            tr { td("cell") }
+        }
+
+        // when
+        template + {
+            tr()
+        }
+        val appended = template.content.childNodes.length
+        template {
+            p()
+        }
+
+        // then
+        assert(appended == 2)
+        assert(template.id == "row-template")
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 1)
+        assert(template.content.firstChild?.nodeName == "P")
     }
 
     @Test

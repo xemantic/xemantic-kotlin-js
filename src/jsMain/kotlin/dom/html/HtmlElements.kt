@@ -833,6 +833,8 @@ public fun NodeBuilder<*>.dialog(
  * The [block] builds into [HTMLTemplateElement.content], not into the element itself,
  * so that cloning the content yields the built nodes,
  * while the [id] still lands on the `<template>` element.
+ * The same holds for building into an existing template with `invoke` / `plus`
+ * (`template { … }`, `template + { … }`), whose block has the `<template>` element as its `node`.
  */
 public fun NodeBuilder<*>.template(
     id: String? = null,

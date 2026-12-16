@@ -92,6 +92,10 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
 ### DOM DSL semantics
 
 - `invoke` REPLACES (clears the node, then builds); `plus` APPENDS (just builds). This applies symmetrically to both the `Node.invoke` / `Node.plus` extensions and to `NodeBuilder.invoke` / `NodeBuilder.plus`. Use `+ { }` to mutate properties (e.g. `element + { hidden = false }`) — calling `element { hidden = false }` would also clear all children.
+  The one exception to "clears": a `Document` keeps its `DocumentType` child,
+  otherwise a rebuilt page would silently switch to quirks mode.
+  The doctype is detached with everything else and put back only after the block (`restoreDoctype`), not left in place —
+  a kept doctype makes `+doctype` in the block throw `HierarchyRequestError` (one doctype per document, and none may be appended after the root element).
 
 - The element builders (`element`, `elementNs`, the HTML/SVG tag functions, `String.unaryPlus`) are deliberately NOT `inline`:
   inlining copied the whole creation logic to every call site,
