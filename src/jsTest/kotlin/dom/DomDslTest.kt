@@ -32,9 +32,11 @@ import com.xemantic.markanywhere.js.toSemanticEvents
 import com.xemantic.markanywhere.render.renderHtml
 import kotlinx.browser.document
 import kotlinx.coroutines.test.runTest
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLTemplateElement
 import org.w3c.dom.Text
+import org.w3c.dom.asList
 import org.w3c.dom.get
 import kotlin.test.Test
 
@@ -838,9 +840,88 @@ class DomDslTest {
         // then
         val inContent = template.content.firstChild.unsafeCast<Element>()
         val inDocument = doc.documentElement!!.firstChild.unsafeCast<Element>()
-        assert(inContent.namespaceURI == inDocument.namespaceURI)
+        assert(inContent.namespaceURI == HTML_NAMESPACE)
+        assert(inDocument.namespaceURI == HTML_NAMESPACE)
         assert(inContent.localName == "DIV")
         assert(inDocument.localName == "DIV")
+    }
+
+    @Test
+    fun `should take a name with a colon as the local name in the template content of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template.content + {
+            "my:component"("bar", id = "component-1") {
+                div()
+            }
+        }
+        doc.documentElement!! + {
+            "my:component" {}
+        }
+
+        // then
+        val inContent = template.content.firstChild.unsafeCast<Element>()
+        val inDocument = doc.documentElement!!.firstChild.unsafeCast<Element>()
+        // the document does not parse the name as a qualified one, and neither must the content
+        assert(inDocument.namespaceURI == HTML_NAMESPACE)
+        assert(inDocument.prefix == null)
+        assert(inDocument.localName == "my:component")
+        assert(inContent.namespaceURI == HTML_NAMESPACE)
+        assert(inContent.prefix == null)
+        assert(inContent.localName == "my:component")
+        assert(inContent.tagName == inDocument.tagName)
+        assert(inContent.className == "bar")
+        assert(inContent.id == "component-1")
+        assert(inContent.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
+    }
+
+    @Test
+    fun `should build names no qualified name can have into the template content of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+
+        // when
+        // as qualified names of the HTML namespace the first two are a NamespaceError,
+        // and the last one an InvalidCharacterError
+        template.content + {
+            "xml:data" {}
+            "xmlns" {}
+            ":a" {}
+        }
+
+        // then
+        val elements = template.content.childNodes.asList().map { it.unsafeCast<Element>() }
+        assert(elements.map { it.localName } == listOf("xml:data", "xmlns", ":a"))
+        assert(elements.all { it.namespaceURI == HTML_NAMESPACE })
+        assert(elements.all { it.prefix == null })
+    }
+
+    @Test
+    fun `should build an element owned by the document of the template content in an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
+        val template = doc.createElementNS(
+            HTML_NAMESPACE, "template"
+        ).unsafeCast<HTMLTemplateElement>()
+        var ownerInBlock: Document? = null
+
+        // when
+        template.content + {
+            div {
+                ownerInBlock = node.ownerDocument
+            }
+        }
+
+        // then
+        assert(ownerInBlock === template.content.ownerDocument)
     }
 
     @Test
