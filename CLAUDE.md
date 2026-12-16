@@ -106,14 +106,14 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   with the earlier non-inline tag functions the same change made a consumer 17% bigger.
   Measured against the regular class: a small DSL-only app 14% smaller on ES2015 and later (5% on ES5), the xemantic-ui demo 0.3%.
 
-- The HTML elements `appendElement` builds into template content outside an HTML document ([#37](https://github.com/xemantic/xemantic-kotlin-js/issues/37)) have three tempting "simplifications", none of which holds:
-  creating them with the template's own document and letting `appendChild` adopt them would run custom element constructors for nodes of an inert template in a live document
-  (and a fragment does not expose its host anyway);
-  `createElementNS(HTML_NAMESPACE, name)` parses the name as a qualified one, so `"my:component"` loses its prefix to `prefix`, and `"xml:data"`, `"xmlns"` and `":a"` throw,
-  none of which `createElement` does — hence the throwaway XHTML document;
-  and neither that document nor the verdict of the probe can be cached, as the DSL keeps no state,
-  so the probe runs for every element built in a plain (non-XHTML) XML document, template content or not.
-  The inert document of an XHTML document cannot be told from that of a plain XML one, so the template content of both gets HTML elements.
+- The content of a `<template>` in an XHTML document is owned by an inert, plain XML document, whose `createElement` yields elements in no namespace ([#37](https://github.com/xemantic/xemantic-kotlin-js/issues/37)).
+  Only the `template { }` builder makes up for it, in its own code path (`appendTemplate`), checked once per template:
+  the generic path (`appendElement`, `element`, `invoke`, `plus`) must stay free of any template condition, as with the detection removed above,
+  so `template.content { }` / `template.content + { }` on an existing template knowingly stay uncorrected there (pinned by a test in `DomDslTest`).
+  The block builds into a fragment of a throwaway XHTML document rather than of the template's own document,
+  as that one may be live: custom element constructors would run and images would load for nodes meant to be inert.
+  Do not swap the throwaway document for `createElementNS` with the HTML namespace either:
+  it parses the name as a qualified one, so `"my:component"` loses its prefix to `prefix`, and `"xml:data"` and `"xmlns"` throw, none of which `createElement` does.
 
 - Every function running a builder block declares `contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }`, so that a `val` can be initialized in the block —
   a new tag function needs it too, as do the non-inline helpers the block is passed through (`appendElement`).

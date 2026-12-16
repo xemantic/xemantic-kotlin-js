@@ -23,6 +23,8 @@ import com.xemantic.kotlin.js.dom.element.set
 import com.xemantic.kotlin.js.dom.invoke
 import com.xemantic.kotlin.js.dom.nodes
 import com.xemantic.kotlin.js.dom.plus
+import com.xemantic.kotlin.js.dom.svg.g
+import com.xemantic.kotlin.js.dom.svg.svg
 import com.xemantic.kotlin.test.assert
 import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.sameAsHtml
@@ -31,8 +33,11 @@ import com.xemantic.markanywhere.js.toSemanticEvents
 import com.xemantic.markanywhere.render.renderHtml
 import kotlinx.browser.document
 import kotlinx.coroutines.test.runTest
+import org.w3c.dom.Document
+import org.w3c.dom.DocumentFragment
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLTemplateElement
+import org.w3c.dom.asList
 import kotlin.test.Test
 
 class HtmlElementsTest {
@@ -1139,7 +1144,114 @@ class HtmlElementsTest {
         assert(inner.id == "inner")
         assert(inner.childNodes.length == 0)
         assert(inner.content.childNodes.length == 1)
-        assert(inner.content.firstChild.unsafeCast<Element>().namespaceURI == "http://www.w3.org/1999/xhtml")
+        val p = inner.content.firstChild.unsafeCast<Element>()
+        assert(p.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(p.localName == "p")
+        // the inner template moved, with its content, to the document of the outer content
+        assert(inner.ownerDocument === outer.content.ownerDocument)
+        assert(p.ownerDocument === outer.content.ownerDocument)
+    }
+
+    @Test
+    fun `should keep element names as they are in the content of a template of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(
+            "http://www.w3.org/1999/xhtml", "html", null
+        )
+
+        // when
+        // an XHTML document neither lowercases a name, nor parses it as a qualified one:
+        // with a prefix split off "xml:data" and "xmlns" would be a NamespaceError
+        val template = (doc.documentElement!! + {
+            template {
+                "DIV" {}
+                "my:component"("bar", id = "component-1") {
+                    div()
+                }
+                "xml:data" {}
+                "xmlns" {}
+                ":a" {}
+            }
+            "my:component" {}
+        }).firstChild.unsafeCast<HTMLTemplateElement>()
+
+        // then
+        val elements = template.content.childNodes.asList().map { it.unsafeCast<Element>() }
+        val inDocument = doc.documentElement!!.lastChild.unsafeCast<Element>()
+        assert(elements.map { it.localName } == listOf("DIV", "my:component", "xml:data", "xmlns", ":a"))
+        assert(elements.all { it.namespaceURI == "http://www.w3.org/1999/xhtml" })
+        assert(elements.all { it.prefix == null })
+        assert(elements[1].tagName == inDocument.tagName)
+        assert(elements[1].className == "bar")
+        assert(elements[1].id == "component-1")
+        assert(elements[1].firstChild.unsafeCast<Element>().namespaceURI == "http://www.w3.org/1999/xhtml")
+    }
+
+    @Test
+    fun `should build text and SVG into the content of a template of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(
+            "http://www.w3.org/1999/xhtml", "html", null
+        )
+
+        // when
+        val template = (doc.documentElement!! + {
+            template {
+                +"before"
+                p {
+                    +"inside"
+                }
+                svg {
+                    g("group")
+                }
+            }
+        }).firstChild.unsafeCast<HTMLTemplateElement>()
+
+        // then
+        val children = template.content.childNodes.asList()
+        assert(template.childNodes.length == 0)
+        assert(children.map { it.nodeName } == listOf("#text", "p", "svg"))
+        assert(children[0].textContent == "before")
+        assert(children[1].textContent == "inside")
+        val svg = children[2].unsafeCast<Element>()
+        assert(svg.namespaceURI == "http://www.w3.org/2000/svg")
+        assert(svg.firstChild.unsafeCast<Element>().namespaceURI == "http://www.w3.org/2000/svg")
+        assert(svg.firstChild.unsafeCast<Element>().getAttribute("class") == "group")
+    }
+
+    @Test
+    fun `should hand the built nodes over to the document of the content of a template of an XHTML document`() {
+        // given
+        val doc = document.implementation.createDocument(
+            "http://www.w3.org/1999/xhtml", "html", null
+        )
+        var built: DocumentFragment? = null
+
+        // when
+        val template = (doc.documentElement!! + {
+            template(id = "row-template", klass = "rows") {
+                built = node
+                +"text"
+                div {
+                    span()
+                }
+            }
+        }).firstChild.unsafeCast<HTMLTemplateElement>()
+
+        // then
+        val contentDocument = template.content.ownerDocument
+        val div = template.content.lastChild.unsafeCast<Element>()
+        assert(contentDocument !== doc)
+        assert(template.ownerDocument === doc)
+        assert(template.id == "row-template")
+        assert(template.className == "rows")
+        assert(template.content.childNodes.length == 2)
+        assert(template.content.firstChild?.ownerDocument === contentDocument)
+        assert(div.ownerDocument === contentDocument)
+        assert(div.firstChild?.ownerDocument === contentDocument)
+        // the block built into a temporary fragment, emptied into the content
+        assert(built !== template.content)
+        assert(built?.childNodes?.length == 0)
     }
 
     @Test
@@ -1164,6 +1276,36 @@ class HtmlElementsTest {
         assert(p.namespaceURI == "http://www.w3.org/1999/xhtml")
         assert(p.tagName == "P")
         assert(p.ownerDocument === outer.content.ownerDocument)
+    }
+
+    @Test
+    fun `should build straight into the content of a template of an HTML document`() {
+        // given
+        val doc = document.implementation.createHTMLDocument("")
+        var built: DocumentFragment? = null
+        var ownerInBlock: Document? = null
+
+        // when
+        val template = (doc.body!! + {
+            template {
+                built = node
+                +"text"
+                "DIV" {
+                    ownerInBlock = node.ownerDocument
+                }
+            }
+        }).firstChild.unsafeCast<HTMLTemplateElement>()
+
+        // then
+        val div = template.content.lastChild.unsafeCast<Element>()
+        assert(built === template.content)
+        assert(ownerInBlock === template.content.ownerDocument)
+        assert(template.childNodes.length == 0)
+        assert(template.content.childNodes.length == 2)
+        assert(div.namespaceURI == "http://www.w3.org/1999/xhtml")
+        assert(div.localName == "div") // lowercased by createElement of an HTML document
+        assert(div.tagName == "DIV")
+        assert(div.ownerDocument === template.content.ownerDocument)
     }
 
     @Test

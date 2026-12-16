@@ -17,6 +17,7 @@
 package com.xemantic.kotlin.js.dom.html
 
 import com.xemantic.kotlin.js.dom.NodeBuilder
+import com.xemantic.kotlin.js.dom.appendElement
 import com.xemantic.kotlin.js.dom.aria.aria
 import com.xemantic.kotlin.js.dom.aria.hidden
 import org.w3c.dom.*
@@ -1179,8 +1180,18 @@ public inline fun NodeBuilder<*>.dialog(
  * To build into an existing template, go through its content as well:
  * `template.content { … }` or `template.content + { … }`.
  *
- * The content is built out of HTML elements also when the template is not in an HTML document
- * (an XHTML one), although the inert document owning the content is a plain XML document then.
+ * In an XHTML document (`application/xhtml+xml`) the content is built out of HTML elements as well,
+ * although the inert document owning it is a plain XML one there, creating elements in no namespace.
+ * The [block] builds into a temporary fragment of an HTML-aware document then,
+ * moved into the content once the block is done, which has two consequences:
+ * - inside the [block] the `node` is that fragment, not the content, and it is empty afterwards,
+ *   so do not keep it - take the [HTMLTemplateElement.content] of the returned element instead,
+ * - the built nodes belong to the document of the content only after the block.
+ *
+ * Only this builder does so: `template.content { … }` and `template.content + { … }`
+ * on an existing template build elements in no namespace in an XHTML document.
+ * In a document which is neither HTML nor XHTML there is no HTML `<template>` to build into,
+ * and this builder fails.
  *
  * Note: unlike in the other element builders, the first positional parameter is the [id],
  * not the [klass], as an id is what a template is usually looked up by.
@@ -1195,8 +1206,43 @@ public inline fun NodeBuilder<*>.template(
     crossinline block: NodeBuilder<DocumentFragment>.() -> Unit = {}
 ): HTMLTemplateElement {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    return element<HTMLTemplateElement>("template", klass, id) {
-        NodeBuilder(node.content).block()
+    return node.appendTemplate(klass, id) {
+        NodeBuilder(it).block()
+    }
+}
+
+/**
+ * Appends a `<template>` element, with its [HTMLTemplateElement.content] built by the [block].
+ *
+ * The nodes of the content are created by the document owning it, an inert one.
+ * When that document creates HTML elements (the template is in an HTML document),
+ * the [block] gets the content itself.
+ * Otherwise (an XHTML document: its inert document is a plain XML one,
+ * creating elements in no namespace) the [block] gets a fragment of a new, empty XHTML document,
+ * which is appended to the content afterwards: the content adopts the built nodes.
+ * A template nested in such a fragment is built the same way, by this function again.
+ *
+ * It is checked here, once per template, and not for every element built.
+ */
+@PublishedApi
+internal fun Node.appendTemplate(
+    klass: String?,
+    id: String?,
+    block: (DocumentFragment) -> Unit
+): HTMLTemplateElement {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+    return appendElement("template", klass, id) { template ->
+        val content = template.content
+        val inert = content.ownerDocument.unsafeCast<Document>()
+        if (inert.createElement("a").namespaceURI != null) {
+            block(content)
+        } else {
+            val fragment = inert.implementation.createDocument(
+                "http://www.w3.org/1999/xhtml", "", null
+            ).createDocumentFragment()
+            block(fragment)
+            content.appendChild(fragment)
+        }
     }
 }
 

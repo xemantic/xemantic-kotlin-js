@@ -32,11 +32,9 @@ import com.xemantic.markanywhere.js.toSemanticEvents
 import com.xemantic.markanywhere.render.renderHtml
 import kotlinx.browser.document
 import kotlinx.coroutines.test.runTest
-import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLTemplateElement
 import org.w3c.dom.Text
-import org.w3c.dom.asList
 import org.w3c.dom.get
 import kotlin.test.Test
 
@@ -722,6 +720,33 @@ class DomDslTest {
     }
 
     @Test
+    fun `should build elements in no namespace into the content of an existing template of an XHTML document`() {
+        // given
+        // a known limitation (#37): the inert document owning the content is a plain XML document
+        // there, and only the template builder makes up for it
+        val doc = document.implementation.createDocument(
+            "http://www.w3.org/1999/xhtml", "html", null
+        )
+        val template = doc.createElementNS(
+            "http://www.w3.org/1999/xhtml", "template"
+        ).unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template.content + {
+            div()
+        }
+        doc.documentElement!! + {
+            div()
+        }
+
+        // then
+        val inContent = template.content.firstChild.unsafeCast<Element>()
+        val inDocument = doc.documentElement!!.firstChild.unsafeCast<Element>()
+        assert(inContent.namespaceURI == null)
+        assert(inDocument.namespaceURI == "http://www.w3.org/1999/xhtml")
+    }
+
+    @Test
     fun `should build into an existing template element itself like into any other element`() {
         // given
         val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
@@ -754,261 +779,6 @@ class DomDslTest {
         assert(template.id == "generic")
         assert(template.childNodes.length == 1)
         assert(template.content.childNodes.length == 0)
-    }
-
-    // endregion
-
-    // region Template content outside an HTML document: HTML elements nevertheless (#37)
-
-    @Test
-    fun `should append HTML elements to the template content of an XHTML document`() {
-        // given
-        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-        // the premise of the issue: the document owning the content is a plain XML document,
-        // unlike the XHTML document of the template itself
-        assert(doc.createElement("div").namespaceURI == HTML_NAMESPACE)
-        assert(template.content.ownerDocument !== doc)
-        assert(template.content.ownerDocument!!.createElement("div").namespaceURI == null)
-
-        // when
-        template.content + {
-            div("outer") {
-                span {
-                    +"x"
-                }
-            }
-        }
-
-        // then
-        val div = template.content.firstChild.unsafeCast<Element>()
-        val span = div.firstChild.unsafeCast<Element>()
-        assert(div.namespaceURI == HTML_NAMESPACE)
-        assert(div.localName == "div")
-        assert(div.className == "outer")
-        assert(span.namespaceURI == HTML_NAMESPACE)
-        assert(span.localName == "span")
-        assert(span.textContent == "x")
-        assert(div.ownerDocument === template.content.ownerDocument)
-        assert(span.ownerDocument === template.content.ownerDocument)
-    }
-
-    @Test
-    fun `should replace the template content of an XHTML document with HTML elements`() {
-        // given
-        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-        template.content.appendChild(doc.createElement("p"))
-
-        // when
-        template.content {
-            "my-row"("row", "first") {
-                td()
-            }
-        }
-
-        // then
-        assert(template.content.childNodes.length == 1)
-        val row = template.content.firstChild.unsafeCast<Element>()
-        assert(row.namespaceURI == HTML_NAMESPACE)
-        assert(row.localName == "my-row")
-        assert(row.className == "row")
-        assert(row.id == "first")
-        assert(row.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
-    }
-
-    @Test
-    fun `should keep the case of an element name in the template content of an XHTML document`() {
-        // given
-        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-
-        // when
-        template.content + {
-            "DIV" {}
-        }
-        doc.documentElement!! + {
-            "DIV" {}
-        }
-
-        // then
-        val inContent = template.content.firstChild.unsafeCast<Element>()
-        val inDocument = doc.documentElement!!.firstChild.unsafeCast<Element>()
-        assert(inContent.namespaceURI == HTML_NAMESPACE)
-        assert(inDocument.namespaceURI == HTML_NAMESPACE)
-        assert(inContent.localName == "DIV")
-        assert(inDocument.localName == "DIV")
-    }
-
-    @Test
-    fun `should take a name with a colon as the local name in the template content of an XHTML document`() {
-        // given
-        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-
-        // when
-        template.content + {
-            "my:component"("bar", id = "component-1") {
-                div()
-            }
-        }
-        doc.documentElement!! + {
-            "my:component" {}
-        }
-
-        // then
-        val inContent = template.content.firstChild.unsafeCast<Element>()
-        val inDocument = doc.documentElement!!.firstChild.unsafeCast<Element>()
-        // the document does not parse the name as a qualified one, and neither must the content
-        assert(inDocument.namespaceURI == HTML_NAMESPACE)
-        assert(inDocument.prefix == null)
-        assert(inDocument.localName == "my:component")
-        assert(inContent.namespaceURI == HTML_NAMESPACE)
-        assert(inContent.prefix == null)
-        assert(inContent.localName == "my:component")
-        assert(inContent.tagName == inDocument.tagName)
-        assert(inContent.className == "bar")
-        assert(inContent.id == "component-1")
-        assert(inContent.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
-    }
-
-    @Test
-    fun `should build names no qualified name can have into the template content of an XHTML document`() {
-        // given
-        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-
-        // when
-        // as qualified names of the HTML namespace the first two are a NamespaceError,
-        // and the last one an InvalidCharacterError
-        template.content + {
-            "xml:data" {}
-            "xmlns" {}
-            ":a" {}
-        }
-
-        // then
-        val elements = template.content.childNodes.asList().map { it.unsafeCast<Element>() }
-        assert(elements.map { it.localName } == listOf("xml:data", "xmlns", ":a"))
-        assert(elements.all { it.namespaceURI == HTML_NAMESPACE })
-        assert(elements.all { it.prefix == null })
-    }
-
-    @Test
-    fun `should build an element owned by the document of the template content in an XHTML document`() {
-        // given
-        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-        var ownerInBlock: Document? = null
-
-        // when
-        template.content + {
-            div {
-                ownerInBlock = node.ownerDocument
-            }
-        }
-
-        // then
-        assert(ownerInBlock === template.content.ownerDocument)
-    }
-
-    @Test
-    fun `should build namespaced elements into the template content of an XHTML document`() {
-        // given
-        val doc = document.implementation.createDocument(HTML_NAMESPACE, "html", null)
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-
-        // when
-        template.content + {
-            svg {
-                g("group")
-            }
-        }
-
-        // then
-        val svg = template.content.firstChild.unsafeCast<Element>()
-        assert(svg.namespaceURI == "http://www.w3.org/2000/svg")
-        assert(svg.firstChild.unsafeCast<Element>().namespaceURI == "http://www.w3.org/2000/svg")
-    }
-
-    @Test
-    fun `should not change the elements of template content in an HTML document`() {
-        // given
-        val doc = document.implementation.createHTMLDocument("")
-        val template = doc.createElement("template").unsafeCast<HTMLTemplateElement>()
-
-        // when
-        template.content + {
-            "DIV" {
-                span()
-            }
-        }
-
-        // then
-        val div = template.content.firstChild.unsafeCast<Element>()
-        assert(div.namespaceURI == HTML_NAMESPACE)
-        assert(div.localName == "div") // lowercased by createElement of an HTML document
-        assert(div.tagName == "DIV")
-        assert(div.ownerDocument === template.content.ownerDocument)
-        assert(div.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
-    }
-
-    @Test
-    fun `should keep building elements in no namespace in an XML document`() {
-        // given
-        val doc = document.implementation.createDocument(
-            namespace = null, qualifiedName = "root", doctype = null
-        )
-        val fragment = doc.createDocumentFragment()
-
-        // when
-        doc.documentElement!! + {
-            "item" {
-                "name" {}
-            }
-        }
-        fragment + {
-            "item" {}
-        }
-
-        // then
-        val item = doc.documentElement!!.firstChild.unsafeCast<Element>()
-        assert(item.namespaceURI == null)
-        assert(item.firstChild.unsafeCast<Element>().namespaceURI == null)
-        assert(fragment.firstChild.unsafeCast<Element>().namespaceURI == null)
-    }
-
-    @Test
-    fun `should build HTML elements into the template content of an XML document`() {
-        // given
-        val doc = document.implementation.createDocument(
-            namespace = null, qualifiedName = "root", doctype = null
-        )
-        val template = doc.createElementNS(
-            HTML_NAMESPACE, "template"
-        ).unsafeCast<HTMLTemplateElement>()
-
-        // when
-        template.content + {
-            div()
-        }
-
-        // then
-        assert(template.content.firstChild.unsafeCast<Element>().namespaceURI == HTML_NAMESPACE)
     }
 
     // endregion
@@ -1089,5 +859,3 @@ class DomDslTest {
     // endregion
 
 }
-
-private const val HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"

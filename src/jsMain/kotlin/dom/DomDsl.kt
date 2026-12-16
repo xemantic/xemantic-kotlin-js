@@ -218,44 +218,8 @@ public value class NodeBuilder<T : Node>(
 private val Node.ownerOrSelfDocument: Document
     get() = ownerDocument ?: unsafeCast<Document>()
 
-/** The namespace of HTML elements. */
-private const val HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
-
-/**
- * Whether this document is the inert one owning the contents of `<template>` elements
- * ([HTMLTemplateElement.content]), and not a document of its own.
- *
- * Such a document cannot be told from any other one directly,
- * but it is the only kind owning the content of a template created in it:
- * the content of a template of a regular document belongs to another, inert document.
- */
-private val Document.isTemplateContentsOwner: Boolean
-    get() = createElementNS(
-        HTML_NAMESPACE, "template"
-    ).unsafeCast<HTMLTemplateElement>().content.ownerDocument === this
-
 /**
  * Creates the `name` element, runs the [block] on it, then appends it to this node.
- *
- * The element is created with `createElement` of the document owning this node,
- * so it is an HTML element in an HTML or XHTML document, and an element in no namespace
- * in any other XML document.
- * The one exception is the content of a `<template>` outside an HTML document:
- * the inert document owning it is a plain XML document even when the template lives in an XHTML one,
- * and yet the element is created in the HTML namespace there,
- * as only an HTML element has such content.
- * It is the element `createElement` of an XHTML document creates - the whole `name` is its local name,
- * also with a colon in it (`createElementNS` would split the prefix off, or throw) -
- * and such a document is what creates it: a new, empty one for every element, as there is nowhere to keep it.
- * The element is adopted by the document of the content before the [block] runs.
- *
- * Limits:
- * - the inert document of an XHTML document cannot be told from the one of any other XML document,
- *   so the content of an HTML `<template>` put into a plain XML document is built out of HTML elements as well,
- * - only the elements built here are corrected: a `Document.createElement` called directly
- *   on the document of the content still yields an element in no namespace,
- * - a custom element is not upgraded (its constructor does not run) on creation,
- *   like anything else in template content.
  *
  * All the creation logic lives here, out of the inline element builders,
  * which only wrap the bare element into a [NodeBuilder] at the call site.
@@ -268,17 +232,7 @@ internal fun <E : Element> Node.appendElement(
     block: (E) -> Unit
 ): E {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    val document = ownerOrSelfDocument
-    var created = document.createElement(name)
-    // never the case in an HTML or XHTML document, so they pay only for this check
-    if (created.namespaceURI == null && document.isTemplateContentsOwner) {
-        created = document.adoptNode(
-            document.implementation.createDocument(
-                HTML_NAMESPACE, "", null
-            ).createElement(name)
-        ).unsafeCast<Element>()
-    }
-    val element = created.unsafeCast<E>()
+    val element = ownerOrSelfDocument.createElement(name).unsafeCast<E>()
     if (klass != null) {
         element.className = klass
     }
