@@ -50,7 +50,8 @@ public inline fun NodeBuilder<*>.onInput(
 }
 
 /**
- * Dispatches a `keydown` of the [key] to this element, bubbling and cancelable, as the one of a real key is.
+ * Dispatches a `keydown` of the [key] to this element, bubbling, cancelable and composed
+ * (crossing the boundary of a shadow root), as the one of a real key is.
  * It is to a key what `click()` is to a click, mostly of use in a test:
  *
  * ```kotlin
@@ -67,5 +68,5 @@ public inline fun NodeBuilder<*>.onInput(
  */
 public fun Element.keyDown(key: String): KeyboardEvent = KeyboardEvent(
     type = "keydown",
-    eventInitDict = KeyboardEventInit(key = key, bubbles = true, cancelable = true)
+    eventInitDict = KeyboardEventInit(key = key, bubbles = true, cancelable = true, composed = true)
 ).also { dispatchEvent(it) }

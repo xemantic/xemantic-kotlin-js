@@ -21,9 +21,13 @@ import com.xemantic.kotlin.js.dom.html.div
 import com.xemantic.kotlin.js.dom.html.form
 import com.xemantic.kotlin.js.dom.html.input
 import com.xemantic.kotlin.js.dom.nodes
+import com.xemantic.kotlin.js.dom.plus
 import com.xemantic.kotlin.test.assert
 import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.should
+import org.w3c.dom.OPEN
+import org.w3c.dom.ShadowRootInit
+import org.w3c.dom.ShadowRootMode
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.InputEvent
 import org.w3c.dom.events.KeyboardEvent
@@ -135,6 +139,24 @@ class EventsTest {
             have(key == "Enter")
             have(!defaultPrevented)
         }
+    }
+
+    @Test
+    fun `should dispatch a keydown which leaves the shadow root`() {
+        // given
+        var received: KeyboardEvent? = null
+        val host = nodes.div()
+        val shadowRoot = host.attachShadow(ShadowRootInit(mode = ShadowRootMode.OPEN))
+        shadowRoot + {
+            button { +"Press me" }
+        }
+        host.onkeydown = { received = it }
+
+        // when
+        val event = shadowRoot.querySelector("button")!!.keyDown("Escape")
+
+        // then
+        assert(received === event)
     }
 
     @Test
