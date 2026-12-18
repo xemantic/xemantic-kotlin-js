@@ -17,9 +17,12 @@
 package com.xemantic.kotlin.js.dom.event
 
 import com.xemantic.kotlin.js.dom.NodeBuilder
+import org.w3c.dom.Element
 import org.w3c.dom.GlobalEventHandlers
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.InputEvent
+import org.w3c.dom.events.KeyboardEvent
+import org.w3c.dom.events.KeyboardEventInit
 import org.w3c.dom.events.MouseEvent
 
 public inline fun NodeBuilder<*>.onClick(
@@ -45,3 +48,24 @@ public inline fun NodeBuilder<*>.onInput(
         block(it)
     }
 }
+
+/**
+ * Dispatches a `keydown` of the [key] to this element, bubbling and cancelable, as the one of a real key is.
+ * It is to a key what `click()` is to a click, mostly of use in a test:
+ *
+ * ```kotlin
+ * val event = button.dispatchKeyDown("Enter")
+ * assert(event.defaultPrevented)
+ * ```
+ *
+ * No `keyup` follows, and the browser does nothing by default to an event dispatched by a script:
+ * no character is typed, and the page does not scroll.
+ *
+ * @param key the [key](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key) pressed,
+ *   like `Enter`, or ` ` for the space.
+ * @return the event dispatched, telling whether a handler prevented its default.
+ */
+public fun Element.dispatchKeyDown(key: String): KeyboardEvent = KeyboardEvent(
+    type = "keydown",
+    eventInitDict = KeyboardEventInit(key = key, bubbles = true, cancelable = true)
+).also { dispatchEvent(it) }

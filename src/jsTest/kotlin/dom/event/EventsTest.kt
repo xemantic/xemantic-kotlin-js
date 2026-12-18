@@ -22,8 +22,11 @@ import com.xemantic.kotlin.js.dom.html.form
 import com.xemantic.kotlin.js.dom.html.input
 import com.xemantic.kotlin.js.dom.nodes
 import com.xemantic.kotlin.test.assert
+import com.xemantic.kotlin.test.have
+import com.xemantic.kotlin.test.should
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.InputEvent
+import org.w3c.dom.events.KeyboardEvent
 import org.w3c.dom.events.MouseEvent
 import kotlin.test.Test
 
@@ -111,6 +114,40 @@ class EventsTest {
 
         // then
         assert(inputValue == "hello")
+    }
+
+    @Test
+    fun `should dispatch a keydown of the key which bubbles`() {
+        // given
+        var received: KeyboardEvent? = null
+        val div = nodes.div {
+            button { +"Press me" }
+        }
+        div.onkeydown = { received = it }
+
+        // when
+        val event = div.querySelector("button")!!.dispatchKeyDown("Enter")
+
+        // then
+        assert(received === event)
+        event should {
+            have(type == "keydown")
+            have(key == "Enter")
+            have(!defaultPrevented)
+        }
+    }
+
+    @Test
+    fun `should tell that a handler prevented the default of the keydown dispatched`() {
+        // given
+        val button = nodes.button()
+        button.onkeydown = { it.preventDefault() }
+
+        // when
+        val event = button.dispatchKeyDown(" ")
+
+        // then
+        assert(event.defaultPrevented)
     }
 
 }
