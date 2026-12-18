@@ -720,6 +720,33 @@ class DomDslTest {
     }
 
     @Test
+    fun `should build elements in no namespace into the content of an existing template of an XHTML document`() {
+        // given
+        // a known limitation (#37): the inert document owning the content is a plain XML document
+        // there, and only the template builder makes up for it
+        val doc = document.implementation.createDocument(
+            "http://www.w3.org/1999/xhtml", "html", null
+        )
+        val template = doc.createElementNS(
+            "http://www.w3.org/1999/xhtml", "template"
+        ).unsafeCast<HTMLTemplateElement>()
+
+        // when
+        template.content + {
+            div()
+        }
+        doc.documentElement!! + {
+            div()
+        }
+
+        // then
+        val inContent = template.content.firstChild.unsafeCast<Element>()
+        val inDocument = doc.documentElement!!.firstChild.unsafeCast<Element>()
+        assert(inContent.namespaceURI == null)
+        assert(inDocument.namespaceURI == "http://www.w3.org/1999/xhtml")
+    }
+
+    @Test
     fun `should build into an existing template element itself like into any other element`() {
         // given
         val template = document.createElement("template").unsafeCast<HTMLTemplateElement>()
