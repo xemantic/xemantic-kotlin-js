@@ -238,6 +238,14 @@ No event is lost when the collector is slow, as the events are buffered without 
 A collector receives an event after its dispatch is over, which is too late for `preventDefault()`
 or `stopPropagation()` — use `listen` for these.
 
+[`keyDown`](src/jsMain/kotlin/dom/event/Events.kt) presses a key on an element, as `click()` clicks it,
+which a test of a keyboard handler needs:
+
+```kotlin
+val event = button.keyDown("Enter")
+assert(event.defaultPrevented)
+```
+
 ## MVVM Example
 
 The test suite includes a full [MVVM (Model-View-ViewModel)](https://en.wikipedia.org/wiki/Model%E2%80%93view%E2%80%93viewmodel) example demonstrating how to structure a Kotlin multiplatform application with a clear separation between platform-independent logic and browser-specific view code.
