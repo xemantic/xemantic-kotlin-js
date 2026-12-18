@@ -126,7 +126,7 @@ class EventsTest {
         div.onkeydown = { received = it }
 
         // when
-        val event = div.querySelector("button")!!.dispatchKeyDown("Enter")
+        val event = div.querySelector("button")!!.keyDown("Enter")
 
         // then
         assert(received === event)
@@ -144,7 +144,7 @@ class EventsTest {
         button.onkeydown = { it.preventDefault() }
 
         // when
-        val event = button.dispatchKeyDown(" ")
+        val event = button.keyDown(" ")
 
         // then
         assert(event.defaultPrevented)

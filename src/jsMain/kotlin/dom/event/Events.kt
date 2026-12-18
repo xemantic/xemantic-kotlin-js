@@ -54,7 +54,7 @@ public inline fun NodeBuilder<*>.onInput(
  * It is to a key what `click()` is to a click, mostly of use in a test:
  *
  * ```kotlin
- * val event = button.dispatchKeyDown("Enter")
+ * val event = button.keyDown("Enter")
  * assert(event.defaultPrevented)
  * ```
  *
@@ -65,7 +65,7 @@ public inline fun NodeBuilder<*>.onInput(
  *   like `Enter`, or ` ` for the space.
  * @return the event dispatched, telling whether a handler prevented its default.
  */
-public fun Element.dispatchKeyDown(key: String): KeyboardEvent = KeyboardEvent(
+public fun Element.keyDown(key: String): KeyboardEvent = KeyboardEvent(
     type = "keydown",
     eventInitDict = KeyboardEventInit(key = key, bubbles = true, cancelable = true)
 ).also { dispatchEvent(it) }

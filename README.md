@@ -238,11 +238,11 @@ No event is lost when the collector is slow, as the events are buffered without 
 A collector receives an event after its dispatch is over, which is too late for `preventDefault()`
 or `stopPropagation()` — use `listen` for these.
 
-[`dispatchKeyDown`](src/jsMain/kotlin/dom/event/Events.kt) presses a key on an element, as `click()` clicks it,
+[`keyDown`](src/jsMain/kotlin/dom/event/Events.kt) presses a key on an element, as `click()` clicks it,
 which a test of a keyboard handler needs:
 
 ```kotlin
-val event = button.dispatchKeyDown("Enter")
+val event = button.keyDown("Enter")
 assert(event.defaultPrevented)
 ```
 
