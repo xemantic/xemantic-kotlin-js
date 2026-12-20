@@ -16,6 +16,7 @@
 
 package com.xemantic.kotlin.js.dom.event
 
+import com.xemantic.kotlin.js.dom.html.body
 import com.xemantic.kotlin.js.dom.html.button
 import com.xemantic.kotlin.js.dom.html.div
 import com.xemantic.kotlin.js.dom.html.form
@@ -23,6 +24,8 @@ import com.xemantic.kotlin.js.dom.html.input
 import com.xemantic.kotlin.js.dom.nodes
 import com.xemantic.kotlin.js.dom.plus
 import com.xemantic.kotlin.test.assert
+import kotlinx.browser.document
+import kotlinx.browser.window
 import com.xemantic.kotlin.test.have
 import com.xemantic.kotlin.test.should
 import org.w3c.dom.OPEN
@@ -232,6 +235,71 @@ class EventsTest {
         // then
         assert(first == 0)
         assert(second == 1)
+    }
+
+    @Test
+    fun `should not handle the event of an element which is neither an HTML nor an SVG one`() {
+        // given
+        var clicked = false
+        val element = document.implementation.createDocument(
+            namespace = null,
+            qualifiedName = "root"
+        ).documentElement!!
+        element + {
+            onClick { clicked = true }
+        }
+
+        // when
+        element.dispatchEvent(Event("click"))
+
+        // then
+        assert(!clicked) // such an element has no onclick, a limitation stated in the KDoc
+    }
+
+    @Test
+    fun `should handle the focus of the window in onFocus of a body`() {
+        // given
+        val previous = window.onfocus
+        try {
+            var received: Event? = null
+            val body = nodes.body {
+                onFocus { received = it }
+            }
+
+            // when
+            body.dispatchEvent(FocusEvent("focus"))
+            val ofBody = received
+            window.dispatchEvent(FocusEvent("focus"))
+
+            // then
+            assert(ofBody == null) // the browser reflects it on the window, as stated in the KDoc
+            assert(received!!.type == "focus")
+        } finally {
+            window.onfocus = previous
+        }
+    }
+
+    @Test
+    fun `should handle the blur of the window in onBlur of a body`() {
+        // given
+        val previous = window.onblur
+        try {
+            var received: Event? = null
+            val body = nodes.body {
+                onBlur { received = it }
+            }
+
+            // when
+            body.dispatchEvent(FocusEvent("blur"))
+            val ofBody = received
+            window.dispatchEvent(FocusEvent("blur"))
+
+            // then
+            assert(ofBody == null) // the browser reflects it on the window, as stated in the KDoc
+            assert(received!!.type == "blur")
+        } finally {
+            window.onblur = previous
+        }
     }
 
     @Test

@@ -257,6 +257,10 @@ Each of them sets the matching `on…` property of the element,
 so an element has one handler of a kind, and setting it again replaces the previous one.
 Any other event is handled through the `node` of the block,
 with `node.listen`, a flow like `node.pointerMoves`, or a property like `node.onscroll`.
+So is any event of a shadow root, a document fragment or a document:
+only an HTML or an SVG element has the `on…` properties, so the handlers are available in the block of an element only.
+In a `body { }` block `onFocus` and `onBlur` handle the focus of the window, not of the body,
+as the browser reflects these two properties of a body element on the window.
 
 [`keyDown`](src/jsMain/kotlin/dom/event/Events.kt) presses a key on an element, as `click()` clicks it,
 which a test of a keyboard handler needs:
