@@ -29,8 +29,10 @@ import org.w3c.dom.OPEN
 import org.w3c.dom.ShadowRootInit
 import org.w3c.dom.ShadowRootMode
 import org.w3c.dom.events.Event
+import org.w3c.dom.events.FocusEvent
 import org.w3c.dom.events.InputEvent
 import org.w3c.dom.events.KeyboardEvent
+import org.w3c.dom.events.KeyboardEventInit
 import org.w3c.dom.events.MouseEvent
 import kotlin.test.Test
 
@@ -118,6 +120,118 @@ class EventsTest {
 
         // then
         assert(inputValue == "hello")
+    }
+
+    @Test
+    fun `should handle onChange event`() {
+        // given
+        var checked = false
+        val checkbox = nodes.input(type = "checkbox") {
+            onChange { checked = node.checked }
+        }
+
+        // when
+        checkbox.checked = true
+        checkbox.dispatchEvent(Event("change"))
+
+        // then
+        assert(checked)
+    }
+
+    @Test
+    fun `should handle onKeyDown event`() {
+        // given
+        var key: String? = null
+        val input = nodes.input(type = "text") {
+            onKeyDown { key = it.key }
+        }
+
+        // when
+        input.keyDown("Enter")
+
+        // then
+        assert(key == "Enter")
+    }
+
+    @Test
+    fun `should prevent the default of a keydown in onKeyDown handler`() {
+        // given
+        val input = nodes.input(type = "text") {
+            onKeyDown {
+                if (it.key == "Enter") it.preventDefault()
+            }
+        }
+
+        // when
+        val enter = input.keyDown("Enter")
+        val escape = input.keyDown("Escape")
+
+        // then
+        assert(enter.defaultPrevented)
+        assert(!escape.defaultPrevented)
+    }
+
+    @Test
+    fun `should handle onKeyUp event`() {
+        // given
+        var key: String? = null
+        val input = nodes.input(type = "text") {
+            onKeyUp { key = it.key }
+        }
+
+        // when
+        input.dispatchEvent(KeyboardEvent("keyup", KeyboardEventInit(key = "a")))
+
+        // then
+        assert(key == "a")
+    }
+
+    @Test
+    fun `should handle onFocus event`() {
+        // given
+        var received: FocusEvent? = null
+        val input = nodes.input(type = "text") {
+            onFocus { received = it }
+        }
+
+        // when
+        input.dispatchEvent(FocusEvent("focus"))
+
+        // then
+        assert(received!!.type == "focus")
+    }
+
+    @Test
+    fun `should handle onBlur event`() {
+        // given
+        var received: FocusEvent? = null
+        val input = nodes.input(type = "text") {
+            onBlur { received = it }
+        }
+
+        // when
+        input.dispatchEvent(FocusEvent("blur"))
+
+        // then
+        assert(received!!.type == "blur")
+    }
+
+    @Test
+    fun `should replace the handler set before by the same on function`() {
+        // given
+        var first = 0
+        var second = 0
+        val button = nodes.button {
+            onClick { first++ }
+            onClick { second++ }
+        }
+
+        // when
+        button.click()
+
+        // then
+        assert(first == 0)
+        assert(second == 1)
     }
 
     @Test

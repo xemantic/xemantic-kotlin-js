@@ -238,6 +238,26 @@ No event is lost when the collector is slow, as the events are buffered without 
 A collector receives an event after its dispatch is over, which is too late for `preventDefault()`
 or `stopPropagation()` — use `listen` for these.
 
+An element built with the DOM DSL takes the handlers of the most common events
+[directly in its block](src/jsMain/kotlin/dom/event/Events.kt):
+`onClick`, `onInput`, `onChange`, `onSubmit`, `onKeyDown`, `onKeyUp`, `onFocus`, and `onBlur`:
+
+```kotlin
+textarea {
+    onKeyDown {
+        if (it.key == "Enter" && !it.shiftKey) {
+            it.preventDefault()
+            viewModel.send(node.value)
+        }
+    }
+}
+```
+
+Each of them sets the matching `on…` property of the element,
+so an element has one handler of a kind, and setting it again replaces the previous one.
+Any other event is handled through the `node` of the block,
+with `node.listen`, a flow like `node.pointerMoves`, or a property like `node.onscroll`.
+
 [`keyDown`](src/jsMain/kotlin/dom/event/Events.kt) presses a key on an element, as `click()` clicks it,
 which a test of a keyboard handler needs:
 
