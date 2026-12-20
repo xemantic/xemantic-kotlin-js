@@ -105,6 +105,15 @@ see [DEVELOPMENT.md](DEVELOPMENT.md#markdown-soft-wrapping-in-the-ide) for how t
   and the rest keeps a consumer's `@DomDsl fun …` compiling, which a narrower `@Target` breaks.
   No test can guard either, as "must not compile" is not expressible here: after touching them, check with a scratch snippet.
 
+- The `on…` handler functions (`onClick`, `onBlur`, …) take `NodeBuilder<out Element>`, not `NodeBuilder<*>`, on purpose:
+  they set an `on…` property, which a `ShadowRoot` and a `DocumentFragment` do not have,
+  so there the assignment only created an expando property and the handler was silently never called.
+  No test can guard it ("must not compile"): after touching the receivers, check with a scratch snippet.
+  An element in no namespace still compiles and stays silent, and `onFocus` / `onBlur` of a `body` land on the window
+  (the browser reflects `onfocus` / `onblur` of a body element there) —
+  both are documented and pinned by tests in `EventsTest` rather than special-cased,
+  as a condition in an inline handler function is copied to every call site.
+
 - `NodeBuilder` is a `value class`, so it must stay stateless: its only field is the `node`.
   Two features were removed to get there, and should not come back as builder state:
   consecutive `+"text"` are not merged (every string is a `Text` node of its own, streamed text is consolidated by its producer - [markanywhere#258](https://github.com/xemantic/markanywhere/issues/258)),
